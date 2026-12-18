@@ -1,0 +1,50 @@
+[project]
+name = "avaliacao"
+version = "0.1.0"
+description = "Motor de avaliação de imóveis urbanos conforme ABNT NBR 14653-2"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "pydantic>=2.9",
+    "scipy>=1.14",
+    "pyyaml>=6.0",
+    "typer>=0.15",
+]
+
+[project.scripts]
+avaliacao = "avaliacao.cli:app"
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3",
+    "pytest-cov>=6.0",
+    "hypothesis>=6.120",
+    "ruff>=0.8",
+    "pyright>=1.1.390",
+    "types-pyyaml>=6.0",
+    "scipy-stubs>=1.14; python_version >= '3.12'",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/avaliacao"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF", "N", "PL", "PT"]
+ignore = ["PLR2004", "PLR0913", "RUF001", "RUF002", "RUF003"]
+
+[tool.pyright]
+include = ["src", "tests"]
+typeCheckingMode = "strict"
+pythonVersion = "3.12"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q --strict-markers"

@@ -1,0 +1,16 @@
+# dados de clientes nunca entram no Git (AGENTS.md, regra 3)
+casos/reais/
+*.pdf
+*.docx
+*.xlsx
+!tests/dados/*.xlsx
+saida/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.env
+.env.*
