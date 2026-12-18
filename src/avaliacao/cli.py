@@ -1,7 +1,8 @@
-"""Linha de comando: `avaliacao calcular caso.json`."""
+"""Linha de comando: `avaliacao calcular`, `avaliacao conferir` e `avaliacao esquema`."""
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 from typing import Annotated
 
@@ -10,26 +11,31 @@ from pydantic import ValidationError
 
 from avaliacao.calculo import ResultadoCaso, ResultadoFatores, avaliar
 from avaliacao.modelos import Caso
-from avaliacao.saida import para_json
+from avaliacao.saida import hash_resultado, para_dict, trilha_dict
+from avaliacao.trilha import ambiente, sha256
 
 app = typer.Typer(help="Motor de avaliação de imóveis urbanos (ABNT NBR 14653-2).", no_args_is_help=True)
 
 
-@app.callback()
-def _principal() -> None:
-    """Agrupa os comandos (mantém `avaliacao calcular` mesmo com um comando só)."""
+def numero(v: float, casas: int = 2) -> str:
+    """Formato brasileiro: 1.234,56."""
+    return f"{v:,.{casas}f}".replace(",", "_").replace(".", ",").replace("_", ".")
 
 
-def _brl(v: float) -> str:
-    texto = f"{v:,.2f}".replace(",", "_").replace(".", ",").replace("_", ".")
-    return f"R$ {texto}"
+def brl(v: float) -> str:
+    return f"R$ {numero(v)}"
+
+
+def porcentagem(v: float, casas: int = 1) -> str:
+    return f"{'+' if v > 0 else ''}{numero(v * 100, casas)}%"
 
 
 def _resumo_metodo(nome: str, r: ResultadoFatores) -> list[str]:
     e = r.estimativa
     linhas = [
-        f"{nome}: {e.n} amostra(s) no cálculo, {len(r.saneamento.excluidas)} excluída(s) por Chauvenet",
-        f"  unitário {_brl(r.unitario)}/m²  x  {r.area_base:,.2f} m²  =  {_brl(r.valor)}",
+        f"{nome}: {e.n} amostra(s) no cálculo, {len(r.saneamento.excluidas)} excluída(s) por Chauvenet"
+        + (" — INSUFICIENTE" if r.insuficiente else ""),
+        f"  unitário {brl(r.unitario)}/m²  x  {numero(r.area_base)} m²  =  {brl(r.valor)}",
         f"  fundamentação {r.fundamentacao.grau or 'sem grau'} ({r.fundamentacao.total} pontos)"
         f" | precisão {r.precisao or 'sem grau'}",
     ]
@@ -38,35 +44,114 @@ def _resumo_metodo(nome: str, r: ResultadoFatores) -> list[str]:
 
 
 def resumo(res: ResultadoCaso) -> str:
-    linhas = [f"Motor {res.cabecalho['motor_versao']} | entrada {res.cabecalho['hash_entrada'][:12]}"]
+    linhas = [f"Entrada {res.hash_entradas[:12]} | resultado {hash_resultado(res)[:12]}"]
     if res.terreno:
         linhas += _resumo_metodo("Terreno (fatores)", res.terreno)
     if res.imovel:
         linhas += _resumo_metodo("Imóvel (comparativo por fatores)", res.imovel)
     if res.evolutivo:
-        linhas.append(
-            f"Evolutivo: {_brl(res.evolutivo.valor)} (FC {res.evolutivo.fator_comercializacao:.3f})"
-        )
-    if res.divergencia_metodos is not None:
-        linhas.append(f"Divergência evolutivo x comparativo: {res.divergencia_metodos:+.1%}")
+        fc = numero(res.evolutivo.fator_comercializacao)
+        linhas.append(f"Evolutivo: {brl(res.evolutivo.valor)} (FC {fc})")
+    c = res.conclusao
+    if c is not None:
+        if c.divergencia_metodos is not None:
+            linhas.append(f"Divergência evolutivo x comparativo: {porcentagem(c.divergencia_metodos)}")
+        linhas.append(f"VALOR ADOTADO ({c.metodo.value}): {brl(c.valor_adotado)}")
+        if c.diferenca_sefaz is not None:
+            linhas.append(f"  em relação ao valor da Sefaz: {porcentagem(c.diferenca_sefaz)}")
+    avisos = res.trilha.avisos()
+    if avisos:
+        linhas.append(f"Avisos ({len(avisos)}):")
+        linhas += [f"  ! {a.descricao}" for a in avisos]
     return "\n".join(linhas)
+
+
+def _erro(arquivo: Path, texto: str) -> typer.Exit:
+    typer.echo(f"Erro no caso {arquivo.name}:\n{texto}", err=True)
+    return typer.Exit(code=2)
+
+
+def _mensagens(erro: ValidationError) -> str:
+    """Campo e motivo, sem repetir o valor de entrada (que pode ser dado de cliente)."""
+    linhas: list[str] = []
+    for e in erro.errors(include_input=False, include_url=False):
+        caminho = ".".join(str(p) for p in e["loc"]) or "(caso)"
+        linhas.append(f"  {caminho}: {e['msg']}")
+    return "\n".join(linhas)
+
+
+def carregar(arquivo: Path) -> tuple[Caso, bytes]:
+    bruto = arquivo.read_bytes()
+    try:
+        texto = bruto.decode("utf-8-sig")
+    except UnicodeDecodeError as erro:
+        raise _erro(arquivo, "o arquivo não está em UTF-8") from erro
+    try:
+        return Caso.model_validate_json(texto), bruto
+    except ValidationError as erro:
+        raise _erro(arquivo, _mensagens(erro)) from erro
+
+
+def _calcular(arquivo: Path) -> tuple[ResultadoCaso, bytes]:
+    caso, bruto = carregar(arquivo)
+    try:
+        return avaliar(caso), bruto
+    except ValueError as erro:
+        raise _erro(arquivo, str(erro)) from erro
 
 
 @app.command()
 def calcular(
     caso: Annotated[Path, typer.Argument(exists=True, dir_okay=False, help="Arquivo JSON do caso")],
     saida: Annotated[
-        Path | None, typer.Option("--saida", "-o", help="Grava o resultado completo em JSON")
+        Path | None,
+        typer.Option("--saida", "-o", help="Pasta onde gravar resultado.json e trilha.json"),
     ] = None,
 ) -> None:
     """Calcula um caso e mostra o resumo; com --saida, grava resultado e trilha de auditoria."""
-    try:
-        modelo = Caso.model_validate_json(caso.read_text(encoding="utf-8"))
-        res = avaliar(modelo)
-    except (ValidationError, ValueError) as erro:
-        typer.echo(f"Erro no caso {caso.name}:\n{erro}", err=True)
-        raise typer.Exit(code=2) from erro
+    res, bruto = _calcular(caso)
     typer.echo(resumo(res))
-    if saida is not None:
-        saida.write_text(para_json(res), encoding="utf-8")
-        typer.echo(f"Resultado gravado em {saida}")
+    if saida is None:
+        return
+    if saida.suffix.lower() == ".json":
+        saida = saida.with_suffix("")
+    try:
+        saida.mkdir(parents=True, exist_ok=True)
+        dados = para_dict(res)
+        dados["hash_arquivo_caso"] = sha256(bruto)
+        (saida / "resultado.json").write_text(
+            json.dumps(dados, ensure_ascii=False, indent=2, sort_keys=True), encoding="utf-8"
+        )
+        trilha = {
+            "ambiente": ambiente(),
+            "hash_resultado": dados["hash_resultado"],
+            "eventos": trilha_dict(res),
+        }
+        (saida / "trilha.json").write_text(
+            json.dumps(trilha, ensure_ascii=False, indent=2, sort_keys=True), encoding="utf-8"
+        )
+    except OSError as erro:
+        raise _erro(caso, f"não foi possível gravar em {saida}: {erro.strerror}") from erro
+    typer.echo(f"Resultado e trilha gravados em {saida}")
+
+
+@app.command()
+def conferir(
+    caso: Annotated[Path, typer.Argument(exists=True, dir_okay=False, help="Arquivo JSON do caso")],
+    resultado: Annotated[Path, typer.Argument(exists=True, dir_okay=False, help="resultado.json a conferir")],
+) -> None:
+    """Recalcula o caso e confere se o resultado gravado é o mesmo (hash do resultado)."""
+    res, _ = _calcular(caso)
+    gravado = json.loads(resultado.read_text(encoding="utf-8"))
+    atual = hash_resultado(res)
+    if gravado.get("hash_resultado") == atual:
+        typer.echo(f"Confere: resultado {atual[:12]} reproduzido.")
+        return
+    typer.echo(f"NÃO confere: gravado {str(gravado.get('hash_resultado'))[:12]}, recalculado {atual[:12]}.")
+    raise typer.Exit(code=1)
+
+
+@app.command()
+def esquema() -> None:
+    """Imprime o JSON Schema do arquivo de caso."""
+    typer.echo(json.dumps(Caso.model_json_schema(), ensure_ascii=False, indent=2))

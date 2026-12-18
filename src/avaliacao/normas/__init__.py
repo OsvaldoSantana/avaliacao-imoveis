@@ -51,6 +51,7 @@ class EnquadramentoFatores(_Base):
 
 class Fatores(_Base):
     fonte: str
+    conferido: bool = False
     quantidade_minima: PorGrauInt
     intervalo_conjunto: PorGrauIntervalo
     enquadramento: EnquadramentoFatores
@@ -58,6 +59,7 @@ class Fatores(_Base):
 
 class Precisao(_Base):
     fonte: str
+    conferido: bool = False
     nivel_confianca: float
     amplitude_maxima: PorGrauFloat
 
@@ -67,10 +69,23 @@ class CampoArbitrio(_Base):
     amplitude: float
 
 
+class FatorIndividual(_Base):
+    fonte: str
+    conferido: bool = False
+    intervalo: tuple[float, float]
+
+
+class AmostrasMinimas(_Base):
+    fonte: str
+    minimo: int
+
+
 class NBR14653_2(_Base):  # noqa: N801 - nome da norma
     versao: str
     fatores: Fatores
     precisao: Precisao
+    fator_individual: FatorIndividual
+    amostras_minimas: AmostrasMinimas
     campo_arbitrio: CampoArbitrio
 
 
@@ -110,6 +125,8 @@ class PremissasPadrao(_Base):
     fator_area: FatorAreaPadrao
     expoente_testada: float
     topografia: dict[str, float]
+    limite_divergencia_metodos: float
+    arredondamento_valor: float
 
 
 def _texto(nome: str) -> str:

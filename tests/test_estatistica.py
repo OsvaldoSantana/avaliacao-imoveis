@@ -6,7 +6,7 @@ from avaliacao.estatistica import campo_arbitrio, critico_chauvenet, estimar, sa
 def test_critico_chauvenet() -> None:
     assert critico_chauvenet(2) is None
     assert critico_chauvenet(6) == 1.73
-    assert critico_chauvenet(31) == pytest.approx(2.40, abs=0.01)
+    assert critico_chauvenet(31) == pytest.approx(2.4060, abs=1e-4)
 
 
 def test_desvio_zero_nao_exclui() -> None:

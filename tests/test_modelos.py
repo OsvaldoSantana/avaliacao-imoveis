@@ -22,7 +22,7 @@ def test_campo_desconhecido_e_rejeitado() -> None:
 
 
 def test_ids_repetidos_sao_rejeitados() -> None:
-    a = AmostraTerreno(id="T1", natureza=Natureza.OFERTA, preco=1, area=1)
+    a = AmostraTerreno(id="T1", fonte="teste", natureza=Natureza.OFERTA, preco=1, area=1)
     with pytest.raises(ValidationError, match="repetidos"):
         Caso(
             id="x",

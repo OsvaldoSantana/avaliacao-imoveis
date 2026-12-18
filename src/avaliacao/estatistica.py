@@ -10,6 +10,10 @@ from scipy import stats
 
 from avaliacao import normas
 
+# Desvio-padrão abaixo desta fração da média é ruído de ponto flutuante (ex.: o mesmo unitário calculado por
+# caminhos diferentes difere em 1 ulp). Tratar como desvio zero evita excluir amostras idênticas (QA-005).
+_DESVIO_DESPREZIVEL = 1e-9
+
 
 def critico_chauvenet(n: int) -> float | None:
     """Valor crítico de d/s. Tabela clássica até 30 dados; acima, z = Φ⁻¹(1 − 1/(4n)).
@@ -43,7 +47,7 @@ def sanear_chauvenet(valores: dict[str, float]) -> Saneamento:
     razoes: dict[str, float | None] = {}
     excluidas: list[str] = []
     for chave, v in valores.items():
-        if media is None or desvio is None or desvio == 0:
+        if media is None or desvio is None or desvio <= _DESVIO_DESPREZIVEL * abs(media):
             razoes[chave] = None
             continue
         razao = abs(v - media) / desvio
@@ -75,6 +79,8 @@ def estimar(valores: list[float], confianca: float | None = None) -> Estimativa:
     if n < 2:
         return Estimativa(n, media, None, None, None, None, None, None)
     desvio = statistics.stdev(valores)
+    if desvio <= _DESVIO_DESPREZIVEL * abs(media):
+        desvio = 0.0
     t = float(stats.t.ppf(1 - (1 - conf) / 2, n - 1))
     meia = t * desvio / math.sqrt(n)
     inf, sup = media - meia, media + meia

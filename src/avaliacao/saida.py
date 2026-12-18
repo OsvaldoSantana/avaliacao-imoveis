@@ -1,17 +1,24 @@
-"""Serializa o resultado de um caso em JSON estável (base do laudo, da memória de cálculo e da auditoria)."""
+"""Serializa o resultado de um caso em JSON estável (base do laudo, da memória de cálculo e da auditoria).
+
+`hash_resultado` cobre só o cálculo (entradas, valores, graus e trilha), não o ambiente: o mesmo caso dá
+o mesmo hash em qualquer máquina com o mesmo motor e as mesmas normas.
+"""
 
 from __future__ import annotations
 
 import dataclasses
 import json
-from typing import Any
 
 from avaliacao.calculo import ResultadoCaso, ResultadoFatores
+from avaliacao.trilha import ambiente, json_canonico, sha256
+
+Dados = dict[str, object]
 
 
-def _metodo(r: ResultadoFatores) -> dict[str, Any]:
+def _metodo(r: ResultadoFatores) -> Dados:
     return {
         "area_base": r.area_base,
+        "insuficiente": r.insuficiente,
         "amostras": [
             {
                 "id": h.id,
@@ -42,15 +49,31 @@ def _metodo(r: ResultadoFatores) -> dict[str, Any]:
     }
 
 
-def para_dict(res: ResultadoCaso) -> dict[str, Any]:
+def trilha_dict(res: ResultadoCaso) -> list[Dados]:
+    return [dataclasses.asdict(e) for e in res.trilha.eventos]
+
+
+def calculo_dict(res: ResultadoCaso) -> Dados:
+    """A parte determinística do resultado: é o que o hash_resultado cobre."""
     return {
-        "cabecalho": res.cabecalho,
+        "hash_entradas": res.hash_entradas,
         "terreno": _metodo(res.terreno) if res.terreno else None,
         "imovel": _metodo(res.imovel) if res.imovel else None,
         "evolutivo": dataclasses.asdict(res.evolutivo) if res.evolutivo else None,
-        "divergencia_metodos": res.divergencia_metodos,
-        "trilha": [dataclasses.asdict(e) for e in res.trilha.eventos],
+        "conclusao": dataclasses.asdict(res.conclusao) if res.conclusao else None,
+        "trilha": trilha_dict(res),
     }
+
+
+def hash_resultado(res: ResultadoCaso) -> str:
+    return sha256(json_canonico(calculo_dict(res)))
+
+
+def para_dict(res: ResultadoCaso) -> Dados:
+    dados = calculo_dict(res)
+    dados["hash_resultado"] = hash_resultado(res)
+    dados["ambiente"] = ambiente()
+    return dados
 
 
 def para_json(res: ResultadoCaso) -> str:

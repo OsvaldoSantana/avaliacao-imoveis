@@ -1,0 +1,111 @@
+"""Conclusão, avisos da trilha e garantias de rastreabilidade (S1-02, S1-08, S1-09; REV-002 a REV-007)."""
+
+import copy
+import json
+import re
+from pathlib import Path
+from typing import Any
+
+import pytest
+import yaml
+from typer.testing import CliRunner
+
+from avaliacao import normas
+from avaliacao.calculo import avaliar
+from avaliacao.cli import app
+from avaliacao.modelos import Caso
+from avaliacao.saida import hash_resultado
+
+from .conftest import RAIZ
+
+CASO = RAIZ / "casos/exemplos/sintetico-01.json"
+
+
+def _base() -> dict[str, Any]:
+    return copy.deepcopy(json.loads(CASO.read_text(encoding="utf-8")))
+
+
+def test_conclusao_do_caso_de_referencia(caso_sintetico: Caso) -> None:
+    c = avaliar(caso_sintetico).conclusao
+    assert c is not None
+    assert c.metodo.value == "comparativo"
+    assert c.valor_adotado == 1_466_000.0
+    assert c.divergencia_metodos == pytest.approx(0.24116391038191473, rel=1e-9)
+
+
+def test_divergencia_acima_de_15_porcento_gera_aviso(caso_sintetico: Caso) -> None:
+    assert "DIVERGENCIA_METODOS" in avaliar(caso_sintetico).trilha.codigos()
+
+
+def test_fc_arbitrado_avisa_o_fc_observado(caso_sintetico: Caso) -> None:
+    aviso = next(e for e in avaliar(caso_sintetico).trilha.eventos if e.codigo == "FC_ARBITRADO")
+    assert aviso.detalhes["fc_observado"] == pytest.approx(0.8056953571041997, rel=1e-9)
+
+
+@pytest.mark.parametrize(("venal", "abaixo"), [(900_000.0, False), (1_500_000.0, True)])
+def test_piso_municipal(venal: float, abaixo: bool) -> None:
+    d = _base()
+    d["bases_municipais"] = [{"descricao": "valor venal IPTU", "valor": venal}]
+    d["valor_referencia_sefaz"] = 2_200_000.0
+    res = avaliar(Caso.model_validate(d))
+    assert res.conclusao is not None
+    assert res.conclusao.abaixo_do_piso is abaixo
+    assert ("PISO_MUNICIPAL" in res.trilha.codigos()) is abaixo
+    assert res.conclusao.diferenca_sefaz == pytest.approx(1_466_000 / 2_200_000 - 1)
+
+
+def test_fator_isolado_fora_do_intervalo_gera_aviso() -> None:
+    d = _base()
+    d["amostras_terreno"][0]["indice_local"] = 100.0  # fator de localização 3,0
+    res = avaliar(Caso.model_validate(d))
+    avisos = [e for e in res.trilha.eventos if e.codigo == "FATOR_FORA_DO_INTERVALO"]
+    assert avisos
+    assert avisos[0].detalhes["amostra"] == "T1"
+
+
+def test_residual_zero_com_idade_na_vida_util_e_erro_claro() -> None:
+    d = _base()
+    d["premissas"] = {"valor_residual": 0.0}
+    d["amostras_imovel"][0]["idade_aparente"] = 70
+    d["amostras_imovel"][0]["estado"] = "a"
+    with pytest.raises(ValueError, match="fator de depreciação zero"):
+        avaliar(Caso.model_validate(d))
+
+
+def test_hash_resultado_reprodutivel_e_sensivel(caso_sintetico: Caso) -> None:
+    h = hash_resultado(avaliar(caso_sintetico))
+    assert h == hash_resultado(avaliar(caso_sintetico))
+    d = _base()
+    d["amostras_terreno"][0]["preco"] += 1
+    assert hash_resultado(avaliar(Caso.model_validate(d))) != h
+
+
+def test_esquema_valida_o_caso_sintetico() -> None:
+    r = CliRunner().invoke(app, ["esquema"])
+    assert r.exit_code == 0
+    esquema = json.loads(r.output)
+    assert "avaliando" in esquema["properties"]
+    assert "fonte" in esquema["$defs"]["AmostraTerreno"]["required"]
+
+
+def test_todo_bloco_de_norma_tem_fonte() -> None:
+    pasta = Path(normas.__file__).parent
+    for arquivo in pasta.glob("*.yaml"):
+        dados: dict[str, Any] = yaml.safe_load(arquivo.read_text(encoding="utf-8"))
+        if "fonte" in dados:
+            assert dados["fonte"], arquivo.name
+            continue
+        blocos: list[dict[str, Any]] = [v for v in dados.values() if isinstance(v, dict)]
+        assert blocos, arquivo.name
+        assert all(b.get("fonte") for b in blocos), arquivo.name
+
+
+def test_sem_numeros_normativos_no_codigo() -> None:
+    """Os valores das tabelas vivem nos YAML (ADR 0003); nenhum aparece como literal em src/avaliacao/*.py."""
+    t = normas.tabelas()
+    proibidos = {f"{v:g}" for v in t.chauvenet.criticos.values() if v != int(v)}
+    proibidos |= {f"{e.percentual:g}" for e in t.heidecke.estados.values() if e.percentual}
+    proibidos |= {"1.25", "2.5", "0.125"}
+    codigo = " ".join(p.read_text(encoding="utf-8") for p in Path(normas.__file__).parents[1].glob("*.py"))
+    achados = sorted(n for n in proibidos if re.search(rf"(?<![\w.]){re.escape(n)}(?![\w])", codigo))
+    assert achados == []

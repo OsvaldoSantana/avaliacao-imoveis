@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from avaliacao import normas
 from avaliacao.depreciacao import ross_heidecke
 from avaliacao.modelos import CUB, AmostraImovel, AmostraTerreno, Avaliando, Natureza, Premissas
 from avaliacao.trilha import Trilha
@@ -24,6 +25,7 @@ class AmostraHomogeneizada:
     fator_oferta: float
     fatores: dict[str, float]
     neutralizados: tuple[str, ...]
+    observacoes: tuple[str, ...] = ()
 
     @property
     def conjunto(self) -> float:
@@ -98,6 +100,7 @@ def homogeneizar_imovel(
         raise ValueError("avaliando sem área construída: não há como homogeneizar amostras de imóvel")
     f: dict[str, float] = {}
     neutros: list[str] = []
+    obs: list[str] = []
     f["area"] = fator_area(a.area_construida, av.area_construida, p)
     if a.padrao is None or av.padrao is None or cub is None:
         neutros.append("padrao")
@@ -111,20 +114,42 @@ def homogeneizar_imovel(
         neutros.append("conservacao")
         f["conservacao"] = 1.0
     else:
-        fd = ross_heidecke(a.idade_aparente, p.vida_util_anos, a.estado, p.valor_residual).fator
-        f["conservacao"] = fd_avaliando / fd
+        dep = ross_heidecke(a.idade_aparente, p.vida_util_anos, a.estado, p.valor_residual)
+        if dep.idade_limitada:
+            obs.append("idade aparente acima da vida útil; depreciação limitada ao valor residual")
+        if dep.fator <= 0:
+            raise ValueError(
+                f"amostra {a.id}: fator de depreciação zero (valor residual 0 e idade igual ou acima"
+                " da vida útil); fator de conservação indefinido"
+            )
+        f["conservacao"] = fd_avaliando / dep.fator
     _comuns(a, av, f, neutros, p)
     return AmostraHomogeneizada(
-        a.id, a.preco / a.area_construida, fator_oferta(a.natureza, p), f, tuple(neutros)
+        a.id, a.preco / a.area_construida, fator_oferta(a.natureza, p), f, tuple(neutros), tuple(obs)
     )
 
 
-def registrar_neutralizados(h: AmostraHomogeneizada, metodo: str, trilha: Trilha) -> None:
+def registrar_avisos(h: AmostraHomogeneizada, metodo: str, trilha: Trilha) -> None:
+    """Dados ausentes, fatores isolados fora do intervalo usual e decisões tomadas na amostra."""
     if h.neutralizados:
-        trilha.registrar(
+        trilha.aviso(
             "FATOR_NEUTRALIZADO",
             f"Amostra {h.id}: fatores sem dado, aplicados como 1,00",
             metodo=metodo,
             amostra=h.id,
             fatores=list(h.neutralizados),
         )
+    ref = normas.nbr().fator_individual
+    lo, hi = ref.intervalo
+    fora = {nome: v for nome, v in h.fatores.items() if not lo <= v <= hi}
+    if fora:
+        trilha.aviso(
+            "FATOR_FORA_DO_INTERVALO",
+            f"Amostra {h.id}: fator isolado fora de {lo:.2f} a {hi:.2f}; rever a amostra",
+            fonte=ref.fonte,
+            metodo=metodo,
+            amostra=h.id,
+            fatores=fora,
+        )
+    for texto in h.observacoes:
+        trilha.aviso("DECISAO_DO_MOTOR", f"Amostra {h.id}: {texto}", metodo=metodo, amostra=h.id)

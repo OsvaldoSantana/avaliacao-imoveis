@@ -103,12 +103,16 @@ class Avaliando(_Modelo):
     indice_local: PositiveFloat | None = None
 
 
+Texto = Annotated[str, Field(min_length=1)]
+
+
 class _Amostra(_Modelo):
-    id: str
+    id: Texto
     natureza: Natureza
     preco: PositiveFloat
+    fonte: Texto
+    """Origem verificável: URL do anúncio, placa, corretor, ITBI (LAI). Regra de qualidade de toda amostra."""
     usar: bool = True
-    fonte: str | None = None
     data_coleta: date | None = None
     esquina: bool | None = None
     indice_local: PositiveFloat | None = None
@@ -139,10 +143,25 @@ class Benfeitoria(_Modelo):
 
 
 class PontuacaoInformada(_Modelo):
-    """Itens do enquadramento que dependem de julgamento do avaliador (Tabela 3, itens 1 e 3)."""
+    """Itens do enquadramento que dependem de julgamento do avaliador (Tabela 3, itens 1 e 3).
 
-    caracterizacao_avaliando: Pontos = 2
-    identificacao_dados: Pontos = 2
+    Ausente = 1 ponto, com aviso na trilha: o motor não presume qualidade que o avaliador não declarou.
+    """
+
+    caracterizacao_avaliando: Pontos | None = None
+    identificacao_dados: Pontos | None = None
+
+
+class Metodo(StrEnum):
+    COMPARATIVO = "comparativo"
+    EVOLUTIVO = "evolutivo"
+
+
+class BaseMunicipal(_Modelo):
+    """Valor de referência do Município (valor venal do IPTU, base do ITBI): piso no arbitramento do ITCD."""
+
+    descricao: Texto
+    valor: PositiveFloat
 
 
 class Caso(_Modelo):
@@ -160,6 +179,9 @@ class Caso(_Modelo):
     pontuacao_imovel: PontuacaoInformada = Field(default_factory=PontuacaoInformada)
     unitario_adotado_terreno: PositiveFloat | None = None
     unitario_adotado_imovel: PositiveFloat | None = None
+    metodo_adotado: Metodo | None = None
+    valor_referencia_sefaz: PositiveFloat | None = None
+    bases_municipais: list[BaseMunicipal] = Field(default_factory=list[BaseMunicipal])
 
     @model_validator(mode="after")
     def _ids_unicos(self) -> Caso:
@@ -168,4 +190,25 @@ class Caso(_Modelo):
             repetidos = sorted({i for i in ids if ids.count(i) > 1})
             if repetidos:
                 raise ValueError(f"ids de amostra repetidos ({nome}): {repetidos}")
+        return self
+
+    @model_validator(mode="after")
+    def _cub_cobre_os_padroes(self) -> Caso:
+        """Fator padrão e custo de reedição nunca viram 1,00 em silêncio por falta de CUB (QA-002)."""
+        usados: set[Padrao] = set()
+        if self.avaliando.padrao is not None:
+            amostras = [a.padrao for a in self.amostras_imovel if a.usar and a.padrao is not None]
+            usados |= set(amostras)
+            if amostras:
+                usados.add(self.avaliando.padrao)
+        usados |= {b.padrao for b in self.benfeitorias or []}
+        if not usados:
+            return self
+        if self.cub is None:
+            raise ValueError(
+                f"CUB ausente no caso, mas os padrões {sorted(p.value for p in usados)} são usados"
+            )
+        faltam = sorted(p.value for p in usados if p not in self.cub.valores)
+        if faltam:
+            raise ValueError(f"CUB sem valor para o padrão {', '.join(faltam)}")
         return self

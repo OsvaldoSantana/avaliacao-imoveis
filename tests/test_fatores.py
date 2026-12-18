@@ -23,6 +23,7 @@ def test_fator_esquina() -> None:
 def test_amostra_t1_da_planilha() -> None:
     a = AmostraTerreno(
         id="T1",
+        fonte="teste",
         natureza=Natureza.OFERTA,
         preco=500000,
         area=450,
@@ -40,7 +41,7 @@ def test_amostra_t1_da_planilha() -> None:
 
 
 def test_dado_ausente_neutraliza_e_e_registrado() -> None:
-    a = AmostraTerreno(id="X", natureza=Natureza.TRANSACAO, preco=100000, area=520.0)
+    a = AmostraTerreno(id="X", fonte="teste", natureza=Natureza.TRANSACAO, preco=100000, area=520.0)
     h = homogeneizar_terreno(a, AV, P)
     assert h.fator_oferta == 1.0
     assert set(h.neutralizados) == {"testada", "topografia", "esquina", "localizacao"}
@@ -60,6 +61,7 @@ def test_amostra_identica_ao_avaliando_tem_fatores_unitarios(
     av = Avaliando(area_terreno=area, testada=testada, indice_local=indice, esquina=esquina, topografia=topo)
     a = AmostraTerreno(
         id="I",
+        fonte="teste",
         natureza=Natureza.TRANSACAO,
         preco=area * 1000,
         area=area,

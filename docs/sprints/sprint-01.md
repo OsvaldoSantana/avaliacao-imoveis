@@ -126,7 +126,8 @@ Todos os comandos rodam a partir da raiz do repositório. "Teste" significa um t
 2. Chauvenet aplicado uma única vez (teste: um conjunto em que uma segunda passada excluiria outro dado mantém esse dado).
 3. Bordas: n < 3 → caso marcado `insuficiente` (Parecer 1/2024 exige 3 amostras) sem exceção não tratada;
    todas as amostras iguais (desvio zero) → nenhuma exclusão, IC de amplitude zero, sem divisão por zero;
-   n > 30 → usa o valor crítico de n = 30, como a planilha, e registra aviso na trilha (testes).
+   n > 30 → valor crítico por z = Φ⁻¹(1 − 1/(4n)), que é a mesma regra da tabela clássica, e aviso na trilha
+   (testes). *Alterado em 18/12/2026 (QA-006/REV-006): repetir o 2,39 de n = 30 subestima o crítico.*
 4. Valor adotado fora do campo de arbítrio ±15% → erro com o limite violado (teste).
 
 ### S1-07 — Enquadramento por fatores (RF06)

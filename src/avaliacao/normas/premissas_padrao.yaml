@@ -17,3 +17,6 @@ topografia:
   declive_leve: 0.90
   aclive_acentuado: 0.85
   declive_acentuado: 0.80
+# Conclusão (prática do kit; não é limite da norma)
+limite_divergencia_metodos: 0.15
+arredondamento_valor: 1000
