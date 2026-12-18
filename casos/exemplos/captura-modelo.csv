@@ -1,0 +1,3 @@
+id;tipo;fonte;data_coleta;print;endereco;lat;lon;natureza;preco;area_terreno;area_construida;testada;padrao;idade_aparente;estado;esquina;topografia;indice_local;usar
+T1;terreno;https://exemplo.invalido/anuncio/1;2026-12-20;prints/T1.png;Rua Exemplo, Qd. 10, Bairro Fictício;;;oferta;500000;450;;15;;;;N;plano;290;S
+C1;casa;placa;2026-12-20;prints/C1.png;Rua Modelo, Qd. 3, Bairro Fictício;;;oferta;1500000;500;420;;N;15;c;N;plano;300;S
