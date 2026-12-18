@@ -1,0 +1,27 @@
+# Parâmetros da ABNT NBR 14653-2:2011 (Avaliação de bens — Parte 2: Imóveis urbanos).
+# Confirmada pela ABNT em 03/2024, vigente. Conferir cada valor com o texto da norma antes de alterar.
+versao: "NBR 14653-2:2011"
+
+fatores:
+  fonte: "NBR 14653-2:2011, Tabelas 3 (pontuação) e 4 (enquadramento) — tratamento por fatores"
+  # Item 2: quantidade mínima de dados de mercado efetivamente utilizados
+  quantidade_minima: {grau_3: 12, grau_2: 5, grau_1: 3}
+  # Item 4: intervalo admissível de ajuste para o conjunto de fatores
+  intervalo_conjunto:
+    grau_3: [0.80, 1.25]
+    grau_2: [0.50, 2.00]
+    grau_1: [0.40, 2.50]
+  # Tabela 4: pontos mínimos e exigências por grau
+  enquadramento:
+    grau_3: {pontos_minimos: 10, itens_obrigatorios_no_grau: [2, 4], demais_no_minimo: 2}
+    grau_2: {pontos_minimos: 6, itens_obrigatorios_no_grau: [2, 4], demais_no_minimo: 1}
+    grau_1: {pontos_minimos: 4, itens_obrigatorios_no_grau: [], demais_no_minimo: 1}
+
+precisao:
+  fonte: "NBR 14653-2:2011, Tabela 5 — amplitude do intervalo de confiança de 80% em torno da estimativa central"
+  nivel_confianca: 0.80
+  amplitude_maxima: {grau_3: 0.30, grau_2: 0.40, grau_1: 0.50}
+
+campo_arbitrio:
+  fonte: "NBR 14653-2:2011 — campo de arbítrio de até 15% em torno da estimativa central, com justificativa"
+  amplitude: 0.15

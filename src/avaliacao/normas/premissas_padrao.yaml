@@ -1,0 +1,19 @@
+# Premissas padrão do motor. São valores usuais de referência, não da norma: o laudo deve justificá-los
+# e o caso pode substituí-los. Mesmos valores da planilha validada do kit (dez/2026).
+fonte: "Valores usuais de referência adotados pelo kit de laudos; ajustar ao mercado e justificar no laudo"
+bdi: 0.20
+vida_util_anos: 70
+valor_residual: 0.20
+fator_oferta: 0.90
+coeficiente_esquina: 1.05
+fator_area:
+  limite_diferenca: 0.30
+  expoente_ate_limite: 0.25
+  expoente_acima_limite: 0.125
+expoente_testada: 0.25
+topografia:
+  plano: 1.00
+  aclive_leve: 0.95
+  declive_leve: 0.90
+  aclive_acentuado: 0.85
+  declive_acentuado: 0.80

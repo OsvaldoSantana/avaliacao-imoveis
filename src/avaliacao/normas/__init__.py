@@ -1,0 +1,141 @@
+"""Carrega os parâmetros normativos e as premissas padrão a partir dos YAML deste pacote (ADR 0003)."""
+
+from __future__ import annotations
+
+import hashlib
+from functools import cache
+from importlib import resources
+from typing import Literal
+
+import yaml
+from pydantic import BaseModel, ConfigDict
+
+ARQUIVOS = ("nbr14653_2_2011.yaml", "tabelas_classicas.yaml", "premissas_padrao.yaml")
+
+Grau = Literal["III", "II", "I"]
+
+
+class _Base(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+
+class PorGrauInt(_Base):
+    grau_3: int
+    grau_2: int
+    grau_1: int
+
+
+class PorGrauFloat(_Base):
+    grau_3: float
+    grau_2: float
+    grau_1: float
+
+
+class PorGrauIntervalo(_Base):
+    grau_3: tuple[float, float]
+    grau_2: tuple[float, float]
+    grau_1: tuple[float, float]
+
+
+class ExigenciaGrau(_Base):
+    pontos_minimos: int
+    itens_obrigatorios_no_grau: list[int]
+    demais_no_minimo: int
+
+
+class EnquadramentoFatores(_Base):
+    grau_3: ExigenciaGrau
+    grau_2: ExigenciaGrau
+    grau_1: ExigenciaGrau
+
+
+class Fatores(_Base):
+    fonte: str
+    quantidade_minima: PorGrauInt
+    intervalo_conjunto: PorGrauIntervalo
+    enquadramento: EnquadramentoFatores
+
+
+class Precisao(_Base):
+    fonte: str
+    nivel_confianca: float
+    amplitude_maxima: PorGrauFloat
+
+
+class CampoArbitrio(_Base):
+    fonte: str
+    amplitude: float
+
+
+class NBR14653_2(_Base):  # noqa: N801 - nome da norma
+    versao: str
+    fatores: Fatores
+    precisao: Precisao
+    campo_arbitrio: CampoArbitrio
+
+
+class EstadoHeidecke(_Base):
+    percentual: float
+    descricao: str
+
+
+class Heidecke(_Base):
+    fonte: str
+    estados: dict[str, EstadoHeidecke]
+
+
+class Chauvenet(_Base):
+    fonte: str
+    criticos: dict[int, float]
+
+
+class TabelasClassicas(_Base):
+    heidecke: Heidecke
+    chauvenet: Chauvenet
+
+
+class FatorAreaPadrao(_Base):
+    limite_diferenca: float
+    expoente_ate_limite: float
+    expoente_acima_limite: float
+
+
+class PremissasPadrao(_Base):
+    fonte: str
+    bdi: float
+    vida_util_anos: float
+    valor_residual: float
+    fator_oferta: float
+    coeficiente_esquina: float
+    fator_area: FatorAreaPadrao
+    expoente_testada: float
+    topografia: dict[str, float]
+
+
+def _texto(nome: str) -> str:
+    return resources.files(__package__).joinpath(nome).read_text(encoding="utf-8")
+
+
+@cache
+def nbr() -> NBR14653_2:
+    return NBR14653_2.model_validate(yaml.safe_load(_texto("nbr14653_2_2011.yaml")))
+
+
+@cache
+def tabelas() -> TabelasClassicas:
+    return TabelasClassicas.model_validate(yaml.safe_load(_texto("tabelas_classicas.yaml")))
+
+
+@cache
+def premissas_padrao() -> PremissasPadrao:
+    return PremissasPadrao.model_validate(yaml.safe_load(_texto("premissas_padrao.yaml")))
+
+
+@cache
+def hash_normas() -> str:
+    """SHA-256 do conteúdo dos YAML, na ordem de ARQUIVOS. Vai para a trilha de auditoria."""
+    h = hashlib.sha256()
+    for nome in ARQUIVOS:
+        h.update(nome.encode())
+        h.update(_texto(nome).encode())
+    return h.hexdigest()

@@ -1,0 +1,46 @@
+# Tabelas clássicas da literatura de engenharia de avaliações.
+
+heidecke:
+  fonte: "Coeficientes de Heidecke para o estado de conservação (literatura clássica de engenharia de avaliações)"
+  # percentual de depreciação por estado
+  estados:
+    a: {percentual: 0.00, descricao: "Novo"}
+    b: {percentual: 0.32, descricao: "Entre novo e regular"}
+    c: {percentual: 2.52, descricao: "Regular"}
+    d: {percentual: 8.09, descricao: "Entre regular e reparos simples"}
+    e: {percentual: 18.10, descricao: "Reparos simples"}
+    f: {percentual: 33.20, descricao: "Entre reparos simples e importantes"}
+    g: {percentual: 52.60, descricao: "Reparos importantes"}
+    h: {percentual: 75.20, descricao: "Entre reparos importantes e sem valor"}
+
+chauvenet:
+  fonte: "Critério de Chauvenet — valores críticos de d/s (tabela clássica). Acima de 30 dados: z = Φ⁻¹(1 − 1/(4n))"
+  criticos:
+    3: 1.38
+    4: 1.54
+    5: 1.65
+    6: 1.73
+    7: 1.80
+    8: 1.86
+    9: 1.92
+    10: 1.96
+    11: 2.00
+    12: 2.03
+    13: 2.07
+    14: 2.10
+    15: 2.13
+    16: 2.15
+    17: 2.17
+    18: 2.20
+    19: 2.22
+    20: 2.24
+    21: 2.26
+    22: 2.28
+    23: 2.30
+    24: 2.31
+    25: 2.33
+    26: 2.34
+    27: 2.35
+    28: 2.37
+    29: 2.38
+    30: 2.39

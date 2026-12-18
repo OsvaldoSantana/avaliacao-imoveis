@@ -1,0 +1,180 @@
+{
+  "id": "sintetico-01",
+  "data_referencia": "2026-12-10",
+  "avaliando": {
+    "area_terreno": 520.0,
+    "area_construida": 440.0,
+    "padrao": "N",
+    "idade_aparente": 20,
+    "estado": "c",
+    "esquina": true,
+    "testada": 20,
+    "topografia": "plano",
+    "indice_local": 300
+  },
+  "cub": {
+    "competencia": "nov/2026",
+    "fonte": "Caso sintético: R1-N conforme estimei.com.br/cub/go; R1-B e R1-A fictícios",
+    "valores": {
+      "B": 2300,
+      "N": 2807.15,
+      "A": 3500
+    }
+  },
+  "amostras_terreno": [
+    {
+      "id": "T1",
+      "natureza": "oferta",
+      "preco": 500000,
+      "area": 450,
+      "testada": 15,
+      "topografia": "plano",
+      "esquina": false,
+      "indice_local": 290,
+      "fonte": "exemplo sintético (fictício)"
+    },
+    {
+      "id": "T2",
+      "natureza": "oferta",
+      "preco": 620000,
+      "area": 520,
+      "testada": 20,
+      "topografia": "plano",
+      "esquina": true,
+      "indice_local": 310,
+      "fonte": "exemplo sintético (fictício)"
+    },
+    {
+      "id": "T3",
+      "natureza": "oferta",
+      "preco": 560000,
+      "area": 480,
+      "testada": 18,
+      "topografia": "aclive_leve",
+      "esquina": false,
+      "indice_local": 300,
+      "fonte": "exemplo sintético (fictício)"
+    },
+    {
+      "id": "T4",
+      "natureza": "oferta",
+      "preco": 700000,
+      "area": 600,
+      "testada": 22,
+      "topografia": "plano",
+      "esquina": false,
+      "indice_local": 320,
+      "fonte": "exemplo sintético (fictício)"
+    },
+    {
+      "id": "T5",
+      "natureza": "oferta",
+      "preco": 480000,
+      "area": 420,
+      "testada": 14,
+      "topografia": "plano",
+      "esquina": false,
+      "indice_local": 280,
+      "fonte": "exemplo sintético (fictício)"
+    },
+    {
+      "id": "T6",
+      "natureza": "oferta",
+      "preco": 1500000,
+      "area": 500,
+      "testada": 20,
+      "topografia": "plano",
+      "esquina": false,
+      "indice_local": 300,
+      "fonte": "exemplo sintético (fictício)"
+    }
+  ],
+  "amostras_imovel": [
+    {
+      "id": "C1",
+      "natureza": "oferta",
+      "preco": 1500000,
+      "area_terreno": 500,
+      "area_construida": 420,
+      "padrao": "N",
+      "idade_aparente": 15,
+      "estado": "c",
+      "esquina": false,
+      "indice_local": 300,
+      "fonte": "exemplo sintético (fictício)"
+    },
+    {
+      "id": "C2",
+      "natureza": "transacao",
+      "preco": 1300000,
+      "area_terreno": 450,
+      "area_construida": 380,
+      "padrao": "N",
+      "idade_aparente": 25,
+      "estado": "d",
+      "esquina": false,
+      "indice_local": 290,
+      "fonte": "exemplo sintético (fictício)"
+    },
+    {
+      "id": "C3",
+      "natureza": "oferta",
+      "preco": 1800000,
+      "area_terreno": 520,
+      "area_construida": 450,
+      "padrao": "A",
+      "idade_aparente": 10,
+      "estado": "b",
+      "esquina": true,
+      "indice_local": 320,
+      "fonte": "exemplo sintético (fictício)"
+    },
+    {
+      "id": "C4",
+      "natureza": "oferta",
+      "preco": 1200000,
+      "area_terreno": 480,
+      "area_construida": 400,
+      "padrao": "B",
+      "idade_aparente": 20,
+      "estado": "c",
+      "esquina": false,
+      "indice_local": 300,
+      "fonte": "exemplo sintético (fictício)"
+    },
+    {
+      "id": "C5",
+      "natureza": "oferta",
+      "preco": 1450000,
+      "area_terreno": 510,
+      "area_construida": 430,
+      "padrao": "N",
+      "idade_aparente": 20,
+      "estado": "c",
+      "esquina": false,
+      "indice_local": 310,
+      "fonte": "exemplo sintético (fictício)"
+    },
+    {
+      "id": "C6",
+      "natureza": "oferta",
+      "preco": 1350000,
+      "area_terreno": 490,
+      "area_construida": 410,
+      "padrao": "N",
+      "idade_aparente": 30,
+      "estado": "e",
+      "esquina": false,
+      "indice_local": 295,
+      "fonte": "exemplo sintético (fictício)"
+    }
+  ],
+  "pontuacao_terreno": {
+    "caracterizacao_avaliando": 2,
+    "identificacao_dados": 2
+  },
+  "pontuacao_imovel": {
+    "caracterizacao_avaliando": 2,
+    "identificacao_dados": 2
+  }
+}

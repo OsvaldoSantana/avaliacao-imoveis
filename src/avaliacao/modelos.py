@@ -1,0 +1,171 @@
+"""Entradas de um caso de avaliação. Validação na borda: o motor só recebe dados coerentes."""
+
+from __future__ import annotations
+
+from datetime import date
+from enum import StrEnum
+from typing import Annotated
+
+from pydantic import BaseModel, ConfigDict, Field, PositiveFloat, model_validator
+
+from avaliacao import normas
+
+
+class _Modelo(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+
+class Natureza(StrEnum):
+    OFERTA = "oferta"
+    TRANSACAO = "transacao"
+
+
+class Padrao(StrEnum):
+    """Padrão construtivo residencial unifamiliar do CUB (R1-B, R1-N, R1-A)."""
+
+    BAIXO = "B"
+    NORMAL = "N"
+    ALTO = "A"
+
+
+class Estado(StrEnum):
+    """Estado de conservação na escala de Heidecke."""
+
+    A = "a"
+    B = "b"
+    C = "c"
+    D = "d"
+    E = "e"
+    F = "f"
+    G = "g"
+    H = "h"
+
+
+class Topografia(StrEnum):
+    PLANO = "plano"
+    ACLIVE_LEVE = "aclive_leve"
+    DECLIVE_LEVE = "declive_leve"
+    ACLIVE_ACENTUADO = "aclive_acentuado"
+    DECLIVE_ACENTUADO = "declive_acentuado"
+
+
+Fracao = Annotated[float, Field(ge=0, lt=1)]
+Pontos = Annotated[int, Field(ge=1, le=3)]
+
+
+def _pp() -> normas.PremissasPadrao:
+    return normas.premissas_padrao()
+
+
+class Premissas(_Modelo):
+    """Premissas do caso. Padrões vêm de normas/premissas_padrao.yaml; o laudo deve justificá-las."""
+
+    bdi: Annotated[float, Field(ge=0)] = Field(default_factory=lambda: _pp().bdi)
+    vida_util_anos: PositiveFloat = Field(default_factory=lambda: _pp().vida_util_anos)
+    valor_residual: Fracao = Field(default_factory=lambda: _pp().valor_residual)
+    fator_oferta: PositiveFloat = Field(default_factory=lambda: _pp().fator_oferta)
+    coeficiente_esquina: PositiveFloat = Field(default_factory=lambda: _pp().coeficiente_esquina)
+    limite_diferenca_area: Annotated[float, Field(ge=0)] = Field(
+        default_factory=lambda: _pp().fator_area.limite_diferenca
+    )
+    expoente_area_ate_limite: float = Field(default_factory=lambda: _pp().fator_area.expoente_ate_limite)
+    expoente_area_acima_limite: float = Field(default_factory=lambda: _pp().fator_area.expoente_acima_limite)
+    expoente_testada: float = Field(default_factory=lambda: _pp().expoente_testada)
+    topografia: dict[Topografia, PositiveFloat] = Field(
+        default_factory=lambda: {Topografia(k): v for k, v in _pp().topografia.items()}
+    )
+
+    @model_validator(mode="after")
+    def _topografia_completa(self) -> Premissas:
+        faltam = set(Topografia) - set(self.topografia)
+        if faltam:
+            raise ValueError(f"fator de topografia ausente para: {sorted(faltam)}")
+        return self
+
+
+class CUB(_Modelo):
+    """Custo Unitário Básico (R$/m²) do mês de referência, por padrão."""
+
+    competencia: str
+    fonte: str
+    valores: dict[Padrao, PositiveFloat]
+
+
+class Avaliando(_Modelo):
+    area_terreno: PositiveFloat
+    area_construida: PositiveFloat | None = None
+    padrao: Padrao | None = None
+    idade_aparente: Annotated[float, Field(ge=0)] | None = None
+    estado: Estado | None = None
+    esquina: bool = False
+    testada: PositiveFloat | None = None
+    topografia: Topografia = Topografia.PLANO
+    indice_local: PositiveFloat | None = None
+
+
+class _Amostra(_Modelo):
+    id: str
+    natureza: Natureza
+    preco: PositiveFloat
+    usar: bool = True
+    fonte: str | None = None
+    data_coleta: date | None = None
+    esquina: bool | None = None
+    indice_local: PositiveFloat | None = None
+
+
+class AmostraTerreno(_Amostra):
+    area: PositiveFloat
+    testada: PositiveFloat | None = None
+    topografia: Topografia | None = None
+
+
+class AmostraImovel(_Amostra):
+    area_construida: PositiveFloat
+    area_terreno: PositiveFloat | None = None
+    padrao: Padrao | None = None
+    idade_aparente: Annotated[float, Field(ge=0)] | None = None
+    estado: Estado | None = None
+
+
+class Benfeitoria(_Modelo):
+    descricao: str
+    area: PositiveFloat
+    coef_equivalencia: PositiveFloat = 1.0
+    padrao: Padrao
+    idade_aparente: Annotated[float, Field(ge=0)]
+    estado: Estado
+    vida_util_anos: PositiveFloat | None = None
+
+
+class PontuacaoInformada(_Modelo):
+    """Itens do enquadramento que dependem de julgamento do avaliador (Tabela 3, itens 1 e 3)."""
+
+    caracterizacao_avaliando: Pontos = 2
+    identificacao_dados: Pontos = 2
+
+
+class Caso(_Modelo):
+    id: str
+    data_referencia: date
+    avaliando: Avaliando
+    premissas: Premissas = Field(default_factory=Premissas)
+    cub: CUB | None = None
+    amostras_terreno: list[AmostraTerreno] = Field(default_factory=list[AmostraTerreno])
+    amostras_imovel: list[AmostraImovel] = Field(default_factory=list[AmostraImovel])
+    benfeitorias: list[Benfeitoria] | None = None
+    outras_benfeitorias: Annotated[float, Field(ge=0)] = 0.0
+    fator_comercializacao: PositiveFloat = 1.0
+    pontuacao_terreno: PontuacaoInformada = Field(default_factory=PontuacaoInformada)
+    pontuacao_imovel: PontuacaoInformada = Field(default_factory=PontuacaoInformada)
+    unitario_adotado_terreno: PositiveFloat | None = None
+    unitario_adotado_imovel: PositiveFloat | None = None
+
+    @model_validator(mode="after")
+    def _ids_unicos(self) -> Caso:
+        for nome, lista in (("terreno", self.amostras_terreno), ("imovel", self.amostras_imovel)):
+            ids = [a.id for a in lista]
+            repetidos = sorted({i for i in ids if ids.count(i) > 1})
+            if repetidos:
+                raise ValueError(f"ids de amostra repetidos ({nome}): {repetidos}")
+        return self
