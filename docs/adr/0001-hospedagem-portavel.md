@@ -32,6 +32,11 @@ ou por IP.
 | Azure App Service / Static Web Apps | `*.azurewebsites.net`, `*.azurestaticapps.net` | redes corporativas com Microsoft 365 costumam liberar |
 | GitHub Pages (só para o teste) | `*.github.io` | custo zero para a página de teste |
 
+Teste preliminar, antes de criar contas: abrir no PC da Volga páginas públicas já hospedadas em cada provedor —
+`https://images.pages.dev` (demo oficial da Cloudflare), `https://express.onrender.com` (demo oficial da Render) e
+`https://mdn.github.io/dom-examples/` (GitHub Pages). Página do provedor carregada = endereço liberado; página de
+bloqueio do filtro = descartado.
+
 Critério: abre no PC da Volga e no celular, latência aceitável a partir de Goiânia, custo mensal até R$ 100 na F1.
 
 ## Consequências
