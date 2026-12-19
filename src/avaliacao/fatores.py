@@ -12,6 +12,7 @@ from dataclasses import dataclass
 
 from avaliacao import normas
 from avaliacao.depreciacao import ross_heidecke
+from avaliacao.formato import numero
 from avaliacao.modelos import CUB, AmostraImovel, AmostraTerreno, Avaliando, Natureza, Premissas
 from avaliacao.trilha import Trilha
 
@@ -25,7 +26,10 @@ class AmostraHomogeneizada:
     fator_oferta: float
     fatores: dict[str, float]
     neutralizados: tuple[str, ...]
+    """Fatores neutralizados por falta de dado na amostra."""
     observacoes: tuple[str, ...] = ()
+    neutralizados_avaliando: tuple[str, ...] = ()
+    """Fatores neutralizados por falta de dado no avaliando: valem para todas as amostras."""
 
     @property
     def conjunto(self) -> float:
@@ -56,11 +60,12 @@ def fator_esquina(amostra_esquina: bool, avaliando_esquina: bool, p: Premissas) 
     return (coef if avaliando_esquina else 1.0) / (coef if amostra_esquina else 1.0)
 
 
-def _comuns(
+def _comuns(  # noqa: PLR0917 - função interna dos dois homogeneizadores
     amostra: AmostraTerreno | AmostraImovel,
     av: Avaliando,
     fatores: dict[str, float],
     neutros: list[str],
+    neutros_av: list[str],
     p: Premissas,
 ) -> None:
     if amostra.esquina is None:
@@ -68,7 +73,10 @@ def _comuns(
         fatores["esquina"] = 1.0
     else:
         fatores["esquina"] = fator_esquina(amostra.esquina, av.esquina, p)
-    if amostra.indice_local is None or av.indice_local is None:
+    if av.indice_local is None:
+        neutros_av.append("localizacao")
+        fatores["localizacao"] = 1.0
+    elif amostra.indice_local is None:
         neutros.append("localizacao")
         fatores["localizacao"] = 1.0
     else:
@@ -78,8 +86,12 @@ def _comuns(
 def homogeneizar_terreno(a: AmostraTerreno, av: Avaliando, p: Premissas) -> AmostraHomogeneizada:
     f: dict[str, float] = {}
     neutros: list[str] = []
+    neutros_av: list[str] = []
     f["area"] = fator_area(a.area, av.area_terreno, p)
-    if a.testada is None or av.testada is None:
+    if av.testada is None:
+        neutros_av.append("testada")
+        f["testada"] = 1.0
+    elif a.testada is None:
         neutros.append("testada")
         f["testada"] = 1.0
     else:
@@ -89,8 +101,10 @@ def homogeneizar_terreno(a: AmostraTerreno, av: Avaliando, p: Premissas) -> Amos
         f["topografia"] = 1.0
     else:
         f["topografia"] = p.topografia[av.topografia] / p.topografia[a.topografia]
-    _comuns(a, av, f, neutros, p)
-    return AmostraHomogeneizada(a.id, a.preco / a.area, fator_oferta(a.natureza, p), f, tuple(neutros))
+    _comuns(a, av, f, neutros, neutros_av, p)
+    return AmostraHomogeneizada(
+        a.id, a.preco / a.area, fator_oferta(a.natureza, p), f, tuple(neutros), (), tuple(neutros_av)
+    )
 
 
 def homogeneizar_imovel(
@@ -100,9 +114,13 @@ def homogeneizar_imovel(
         raise ValueError("avaliando sem área construída: não há como homogeneizar amostras de imóvel")
     f: dict[str, float] = {}
     neutros: list[str] = []
+    neutros_av: list[str] = []
     obs: list[str] = []
     f["area"] = fator_area(a.area_construida, av.area_construida, p)
-    if a.padrao is None or av.padrao is None or cub is None:
+    if av.padrao is None or cub is None:
+        neutros_av.append("padrao")
+        f["padrao"] = 1.0
+    elif a.padrao is None:
         neutros.append("padrao")
         f["padrao"] = 1.0
     else:
@@ -110,7 +128,10 @@ def homogeneizar_imovel(
             f["padrao"] = cub.valores[av.padrao] / cub.valores[a.padrao]
         except KeyError as erro:
             raise ValueError(f"CUB sem valor para o padrão {erro.args[0]}") from erro
-    if a.idade_aparente is None or a.estado is None or fd_avaliando is None:
+    if fd_avaliando is None:
+        neutros_av.append("conservacao")
+        f["conservacao"] = 1.0
+    elif a.idade_aparente is None or a.estado is None:
         neutros.append("conservacao")
         f["conservacao"] = 1.0
     else:
@@ -123,14 +144,29 @@ def homogeneizar_imovel(
                 " da vida útil); fator de conservação indefinido"
             )
         f["conservacao"] = fd_avaliando / dep.fator
-    _comuns(a, av, f, neutros, p)
+    _comuns(a, av, f, neutros, neutros_av, p)
     return AmostraHomogeneizada(
-        a.id, a.preco / a.area_construida, fator_oferta(a.natureza, p), f, tuple(neutros), tuple(obs)
+        a.id,
+        a.preco / a.area_construida,
+        fator_oferta(a.natureza, p),
+        f,
+        tuple(neutros),
+        tuple(obs),
+        tuple(neutros_av),
     )
 
 
 def registrar_avisos(h: AmostraHomogeneizada, metodo: str, trilha: Trilha) -> None:
     """Dados ausentes, fatores isolados fora do intervalo usual e decisões tomadas na amostra."""
+    if h.neutralizados_avaliando:
+        nomes = ", ".join(h.neutralizados_avaliando)
+        trilha.aviso(
+            "FATOR_NEUTRALIZADO",
+            f"{metodo}: avaliando sem dado para {nomes}; fator aplicado como 1,00 em todas as amostras",
+            metodo=metodo,
+            origem="avaliando",
+            fatores=list(h.neutralizados_avaliando),
+        )
     if h.neutralizados:
         trilha.aviso(
             "FATOR_NEUTRALIZADO",
@@ -145,7 +181,7 @@ def registrar_avisos(h: AmostraHomogeneizada, metodo: str, trilha: Trilha) -> No
     if fora:
         trilha.aviso(
             "FATOR_FORA_DO_INTERVALO",
-            f"Amostra {h.id}: fator isolado fora de {lo:.2f} a {hi:.2f}; rever a amostra",
+            f"Amostra {h.id}: fator isolado fora de {numero(lo)} a {numero(hi)}; rever a amostra",
             fonte=ref.fonte,
             metodo=metodo,
             amostra=h.id,

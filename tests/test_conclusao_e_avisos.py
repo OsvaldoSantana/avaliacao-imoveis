@@ -13,6 +13,7 @@ from typer.testing import CliRunner
 from avaliacao import normas
 from avaliacao.calculo import avaliar
 from avaliacao.cli import app
+from avaliacao.conclusao import arredondamento
 from avaliacao.modelos import Caso
 from avaliacao.saida import hash_resultado
 
@@ -109,3 +110,36 @@ def test_sem_numeros_normativos_no_codigo() -> None:
     codigo = " ".join(p.read_text(encoding="utf-8") for p in Path(normas.__file__).parents[1].glob("*.py"))
     achados = sorted(n for n in proibidos if re.search(rf"(?<![\w.]){re.escape(n)}(?![\w])", codigo))
     assert achados == []
+
+
+@pytest.mark.parametrize(
+    ("calculado", "adotado", "passo"),
+    [(1_466_500.0, 1_467_000.0, 1000.0), (1_466_499.99, 1_466_000.0, 1000.0), (4_678.0, 4_700.0, 100.0)],
+    ids=["meio-para-cima", "abaixo-do-meio", "passo-reduzido-pelo-limite-de-1%"],
+)
+def test_arredondamento_meio_para_cima_e_limite(calculado: float, adotado: float, passo: float) -> None:
+    assert arredondamento(calculado) == (adotado, passo)
+
+
+def test_avaliando_sem_esquina_e_topografia_gera_aviso() -> None:
+    d = _base()
+    del d["avaliando"]["esquina"]
+    del d["avaliando"]["topografia"]
+    avisos = [e for e in avaliar(Caso.model_validate(d)).trilha.avisos() if e.codigo == "PADRAO_DO_AVALIANDO"]
+    assert {e.detalhes["campo"] for e in avisos} == {"esquina", "topografia"}
+
+
+def test_chauvenet_por_formula_acima_de_30_dados_gera_aviso() -> None:
+    d = _base()
+    base = d["amostras_terreno"][0]
+    d["amostras_terreno"] = [{**base, "id": f"T{i}", "preco": base["preco"] + i * 1000} for i in range(31)]
+    res = avaliar(Caso.model_validate(d))
+    assert "CHAUVENET_POR_FORMULA" in res.trilha.codigos()
+
+
+def test_comparativo_insuficiente_nao_entra_na_conclusao_com_metodo_informado() -> None:
+    d = _base()
+    d["amostras_imovel"] = d["amostras_imovel"][:2]
+    d["metodo_adotado"] = "comparativo"
+    with pytest.raises(ValueError, match="abaixo do mínimo"):
+        avaliar(Caso.model_validate(d))

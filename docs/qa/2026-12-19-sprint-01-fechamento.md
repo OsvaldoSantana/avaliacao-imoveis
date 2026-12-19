@@ -291,3 +291,24 @@ descobertas: `calculo.py` 69, 121, 228 e 306; `depreciacao.py` 34; `enquadrament
 - `data_referencia` aceita 1900 e 2999, e `data_coleta` não é comparada com a data de referência.
 - Um método insuficiente continua mostrando unitário e valor na CLI, marcado `— INSUFICIENTE`. Está aceitável, mas
   o laudo não pode usar esse valor.
+
+## Correções (desenvolvedor, 19/12/2026)
+
+Todos os defeitos QA-013 a QA-026 foram corrigidos; os testes deixaram de ser xfail.
+
+| Defeito | Como |
+| --- | --- |
+| QA-013 | `conferir` compara o conteúdo campo a campo e a `trilha.json` ao lado; lista os campos que divergem |
+| QA-014 | arquivo ilegível, lista ou objeto que não é resultado: código 2, sem traceback |
+| QA-015 | campos omitidos cujo padrão gera aviso entram no hash das entradas (`_presumidos`) |
+| QA-016 | lote vago: o comparativo do terreno vira o valor adotado; evolutivo "não se aplica" na trilha |
+| QA-017 | troca para o evolutivo gera aviso `METODO_ESCOLHIDO_PELO_MOTOR` com o motivo |
+| QA-018 | avisos idênticos entram uma vez; dado ausente no avaliando gera um aviso por método |
+| QA-019 | explicação distingue ponto informado de ponto por padrão |
+| QA-020 | textos de aviso e erro no formato brasileiro (`formato.py`) |
+| QA-021 | Infinity e NaN rejeitados na validação; JSON gravado com `allow_nan=False` |
+| QA-022 | premissas com faixas de sanidade; premissa diferente do padrão gera aviso |
+| QA-023 | `trilha.json` com `hash_entradas`; regras da conclusão e do confronto com fonte |
+| QA-024 | confronto descrito como "valor de referência da Sefaz-GO" |
+| QA-025 | erro do método adotado diz o que faltou |
+| QA-026 | Fd do avaliando zero: erro claro, código 2 |

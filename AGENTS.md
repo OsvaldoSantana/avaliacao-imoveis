@@ -66,6 +66,7 @@ uv run avaliacao calcular casos/exemplos/sintetico-01.json   # roda um caso
 - `src/avaliacao/estatistica.py` — Chauvenet, intervalo de confiança (t de Student), campo de arbítrio.
 - `src/avaliacao/enquadramento.py` — graus de fundamentação e de precisão.
 - `src/avaliacao/evolutivo.py` — VI = (VT + CB) × FC.
+- `src/avaliacao/formato.py` — números no formato brasileiro (CLI e textos da trilha).
 - `src/avaliacao/conclusao.py` — método adotado, arredondamento, confronto com a Sefaz e piso municipal.
 - `src/avaliacao/calculo.py` — orquestra um caso completo e registra regras e avisos.
 - `src/avaliacao/trilha.py` — trilha de auditoria: eventos `regra` e `aviso`, hash das entradas, ambiente.

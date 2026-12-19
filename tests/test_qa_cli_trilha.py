@@ -200,7 +200,7 @@ def test_hash_de_entrada_igual_com_premissas_padrao_explicitas(caso_sintetico: C
 def test_hash_no_cabecalho_e_no_json_coincidem(caso_sintetico: Caso) -> None:
     res = avaliar(caso_sintetico)
     dados = json.loads(para_json(res))
-    assert dados["hash_entradas"] == hash_entrada(caso_sintetico)
+    assert dados["hash_entradas"] == res.hash_entradas
     assert len(dados["ambiente"]["hash_normas"]) == 64
 
 

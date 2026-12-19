@@ -78,4 +78,40 @@ def para_dict(res: ResultadoCaso) -> Dados:
 
 
 def para_json(res: ResultadoCaso) -> str:
-    return json.dumps(para_dict(res), ensure_ascii=False, indent=2, sort_keys=True)
+    return json.dumps(para_dict(res), ensure_ascii=False, indent=2, sort_keys=True, allow_nan=False)
+
+
+CAMPOS_FORA_DO_CALCULO = ("hash_resultado", "ambiente", "hash_arquivo_caso")
+
+
+def divergencias(gravado: Dados, res: ResultadoCaso) -> list[str]:
+    """Campos em que um resultado gravado difere do cálculo refeito (vazio = confere).
+
+    Compara o conteúdo, não só o hash: um arquivo com o valor adulterado e o hash antigo não confere (QA-013).
+    """
+    esperado: Dados = json.loads(json.dumps(calculo_dict(res), allow_nan=False))
+    achados: list[str] = []
+    _comparar(esperado, {k: v for k, v in gravado.items() if k not in CAMPOS_FORA_DO_CALCULO}, "", achados)
+    if gravado.get("hash_resultado") != hash_resultado(res):
+        achados.append("hash_resultado")
+    return achados
+
+
+def _comparar(a: object, b: object, caminho: str, achados: list[str]) -> None:
+    if len(achados) >= 20:
+        return
+    if isinstance(a, dict) and isinstance(b, dict):
+        da: dict[str, object] = a  # pyright: ignore[reportUnknownVariableType]
+        db: dict[str, object] = b  # pyright: ignore[reportUnknownVariableType]
+        for k in sorted(set(da) | set(db)):
+            _comparar(da.get(k), db.get(k), f"{caminho}.{k}" if caminho else k, achados)
+    elif isinstance(a, list) and isinstance(b, list):
+        la: list[object] = a  # pyright: ignore[reportUnknownVariableType]
+        lb: list[object] = b  # pyright: ignore[reportUnknownVariableType]
+        if len(la) != len(lb):
+            achados.append(f"{caminho} (tamanho)")
+            return
+        for i, (x, y) in enumerate(zip(la, lb, strict=True)):
+            _comparar(x, y, f"{caminho}[{i}]", achados)
+    elif a != b:
+        achados.append(caminho)

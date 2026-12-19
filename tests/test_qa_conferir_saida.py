@@ -132,7 +132,6 @@ def _adulterar(d: Dados, alvo: str) -> None:
         d["trilha"].pop()
 
 
-@pytest.mark.xfail(strict=True, reason="QA-013")
 @pytest.mark.parametrize("alvo", ["valor-adotado", "grau", "amostra", "trilha"])
 def test_conferir_falha_com_conteudo_adulterado_e_hash_mantido(resultado: Path, alvo: str) -> None:
     d = _ler(resultado)
@@ -143,7 +142,6 @@ def test_conferir_falha_com_conteudo_adulterado_e_hash_mantido(resultado: Path, 
     assert "NÃO confere" in saida
 
 
-@pytest.mark.xfail(strict=True, reason="QA-014")
 @pytest.mark.parametrize(
     "conteudo",
     [b"[1, 2]", b'{"hash_resultado": ', b"", '{"x": "ção"}'.encode("latin-1"), b"\xef\xbb\xbf{}"],
@@ -195,7 +193,6 @@ def test_trilha_gravada_aponta_o_mesmo_hash_do_resultado(resultado: Path) -> Non
     assert trilha["eventos"] == _ler(resultado)["trilha"]
 
 
-@pytest.mark.xfail(strict=True, reason="QA-023")
 def test_trilha_gravada_tem_as_chaves_do_criterio_s1_09_1(resultado: Path) -> None:
     trilha = _ler(resultado.parent / "trilha.json")
     planos: Dados = {**trilha, **trilha.get("ambiente", {})}

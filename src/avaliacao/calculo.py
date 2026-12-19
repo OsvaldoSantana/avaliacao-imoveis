@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from avaliacao import enquadramento, normas
-from avaliacao.conclusao import Conclusao, concluir
+from avaliacao.conclusao import Candidatos, Conclusao, concluir
 from avaliacao.depreciacao import ross_heidecke
 from avaliacao.enquadramento import Fundamentacao
 from avaliacao.estatistica import (
@@ -23,7 +23,8 @@ from avaliacao.fatores import (
     homogeneizar_terreno,
     registrar_avisos,
 )
-from avaliacao.modelos import Avaliando, Benfeitoria, Caso, PontuacaoInformada
+from avaliacao.formato import numero
+from avaliacao.modelos import Avaliando, Benfeitoria, Caso, PontuacaoInformada, Premissas
 from avaliacao.normas import Grau
 from avaliacao.trilha import Trilha, hash_entradas
 
@@ -69,9 +70,10 @@ class ResultadoCaso:
         return None if self.conclusao is None else self.conclusao.divergencia_metodos
 
 
-def _pontos(valor: int | None, item: int, metodo: str, trilha: Trilha) -> int:
+def _pontos(valor: int | None, item: int, metodo: str, trilha: Trilha) -> tuple[int, bool]:
+    """Pontos do item e se vieram do avaliador (True) ou do padrão de 1 ponto (False)."""
     if valor is not None:
-        return valor
+        return valor, True
     trilha.aviso(
         "PONTUACAO_NAO_INFORMADA",
         f"{metodo}: item {item} da Tabela 3 não informado pelo avaliador; adotado 1 ponto",
@@ -79,7 +81,7 @@ def _pontos(valor: int | None, item: int, metodo: str, trilha: Trilha) -> int:
         metodo=metodo,
         item=item,
     )
-    return 1
+    return 1, False
 
 
 def _tratar(  # noqa: PLR0917 - função interna, chamada só por avaliar()
@@ -95,7 +97,10 @@ def _tratar(  # noqa: PLR0917 - função interna, chamada só por avaliar()
         registrar_avisos(h, metodo, trilha)
     if ignoradas:
         trilha.aviso(
-            "AMOSTRA_NAO_USADA", "Amostras marcadas para não usar", metodo=metodo, amostras=ignoradas
+            "AMOSTRA_NAO_USADA",
+            f"{metodo}: amostras marcadas para não usar: {', '.join(ignoradas)}",
+            metodo=metodo,
+            amostras=ignoradas,
         )
     minimo = normas.nbr().amostras_minimas
     if not homogeneizadas:
@@ -139,8 +144,8 @@ def _tratar(  # noqa: PLR0917 - função interna, chamada só por avaliar()
     campo = campo_arbitrio(est.media, adotado)
     if not campo.dentro:
         raise ValueError(
-            f"{metodo}: unitário adotado {campo.adotado:.2f} fora do campo de arbítrio "
-            f"[{campo.inferior:.2f}; {campo.superior:.2f}]"
+            f"{metodo}: unitário adotado {numero(campo.adotado)} fora do campo de arbítrio "
+            f"[{numero(campo.inferior)}; {numero(campo.superior)}]"
         )
     if not campo.usou_central:
         trilha.aviso(
@@ -152,12 +157,9 @@ def _tratar(  # noqa: PLR0917 - função interna, chamada só por avaliar()
             adotado=campo.adotado,
         )
 
-    fund = enquadramento.fundamentacao_fatores(
-        _pontos(pontuacao.caracterizacao_avaliando, 1, metodo, trilha),
-        est.n,
-        _pontos(pontuacao.identificacao_dados, 3, metodo, trilha),
-        [h.conjunto for h in entram],
-    )
+    p1, inf1 = _pontos(pontuacao.caracterizacao_avaliando, 1, metodo, trilha)
+    p3, inf3 = _pontos(pontuacao.identificacao_dados, 3, metodo, trilha)
+    fund = enquadramento.fundamentacao_fatores(p1, est.n, p3, [h.conjunto for h in entram], (inf1, inf3))
     prec = None if insuficiente else enquadramento.precisao(est.amplitude_relativa)
     trilha.regra(
         "ENQUADRAMENTO",
@@ -199,7 +201,8 @@ def _avisar_padroes_do_avaliando(av: Avaliando, trilha: Trilha) -> None:
 def avaliar(caso: Caso) -> ResultadoCaso:
     trilha = Trilha()
     av, p = caso.avaliando, caso.premissas
-    res = ResultadoCaso(hash_entradas(caso), trilha=trilha)
+    res = ResultadoCaso(hash_entradas(caso, _presumidos(caso)), trilha=trilha)
+    _avisar_premissas(caso, trilha)
     if not caso.amostras_terreno and not caso.amostras_imovel:
         trilha.aviso("INSUFICIENTE", "Caso insuficiente: nenhuma amostra de mercado informada")
         return res
@@ -222,6 +225,11 @@ def avaliar(caso: Caso) -> ResultadoCaso:
         if dep.idade_limitada:
             trilha.aviso("DECISAO_DO_MOTOR", "Avaliando: idade acima da vida útil; depreciação limitada")
         fd_av = dep.fator
+        if fd_av <= 0 and caso.amostras_imovel:
+            raise ValueError(
+                "avaliando: fator de depreciação zero (valor residual 0 e idade igual ou acima da vida útil);"
+                " o fator de conservação das amostras fica indefinido"
+            )
 
     if caso.amostras_imovel:
         if av.area_construida is None:
@@ -236,11 +244,9 @@ def avaliar(caso: Caso) -> ResultadoCaso:
             trilha,
         )
 
-    _evolutivo(caso, res)
-    comparativo = None if res.imovel is None or res.imovel.insuficiente else res.imovel.valor
+    motivo_evolutivo = _evolutivo(caso, res)
     res.conclusao = concluir(
-        comparativo,
-        None if res.evolutivo is None else res.evolutivo.valor,
+        _candidatos(caso, res, motivo_evolutivo),
         caso.metodo_adotado,
         caso.valor_referencia_sefaz,
         caso.bases_municipais,
@@ -249,25 +255,82 @@ def avaliar(caso: Caso) -> ResultadoCaso:
     return res
 
 
-def _evolutivo(caso: Caso, res: ResultadoCaso) -> None:
+def _presumidos(caso: Caso) -> tuple[str, ...]:
+    """Campos omitidos cujo padrão gera aviso: mudam o resultado, então entram no hash das entradas."""
+    campos = [f"avaliando.{c}" for c in ("esquina", "topografia") if c not in caso.avaliando.model_fields_set]
+    if "fator_comercializacao" not in caso.model_fields_set:
+        campos.append("fator_comercializacao")
+    return tuple(campos)
+
+
+def _candidatos(caso: Caso, res: ResultadoCaso, motivo_evolutivo: str | None) -> Candidatos:
+    """Valores que podem virar o valor adotado. Lote vago: o comparativo é o do terreno (QA-016)."""
+    lote_vago = caso.avaliando.area_construida is None
+    base = res.terreno if lote_vago else res.imovel
+    comparativo = None if base is None or base.insuficiente else base.valor
+    if comparativo is not None:
+        motivo_comp = None
+    elif base is None:
+        motivo_comp = "sem amostras utilizáveis"
+    else:
+        motivo_comp = f"{base.estimativa.n} amostra(s), abaixo do mínimo"
+    evo = None if res.evolutivo is None else res.evolutivo.valor
+    return Candidatos(comparativo, evo, motivo_comp, motivo_evolutivo)
+
+
+def _avisar_premissas(caso: Caso, trilha: Trilha) -> None:
+    """Premissa diferente do padrão das normas vai para a trilha, para o laudo justificar (QA-022)."""
+    padrao = Premissas().model_dump(mode="json")
+    atual = caso.premissas.model_dump(mode="json")
+    alteradas = {k: v for k, v in atual.items() if v != padrao[k]}
+    if alteradas:
+        trilha.aviso(
+            "PREMISSA_ALTERADA",
+            "Premissas diferentes do padrão: " + ", ".join(sorted(alteradas)) + "; justificar no laudo",
+            alteradas=alteradas,
+        )
+
+
+def _faltas_benfeitorias(caso: Caso) -> list[str]:
+    if caso.benfeitorias is not None:
+        return [] if caso.benfeitorias else ["benfeitorias"]
+    av = caso.avaliando
+    campos = (
+        ("área construída", av.area_construida),
+        ("padrão", av.padrao),
+        ("idade aparente", av.idade_aparente),
+        ("estado", av.estado),
+    )
+    faltam = [nome for nome, valor in campos if valor is None]
+    return [f"benfeitorias ({', '.join(faltam)} do avaliando)"] if faltam else []
+
+
+def _evolutivo(caso: Caso, res: ResultadoCaso) -> str | None:
+    """Calcula o evolutivo quando possível; devolve o motivo de não calcular, ou None."""
     trilha, p = res.trilha, caso.premissas
+    if caso.avaliando.area_construida is None and caso.benfeitorias is None:
+        trilha.aviso(
+            "EVOLUTIVO_NAO_CALCULADO",
+            "Método evolutivo não se aplica: lote vago, sem benfeitorias",
+            fonte=FONTE_EVOLUTIVO,
+        )
+        return "lote vago, sem benfeitorias"
     benf = _benfeitorias(caso)
     faltam = [
         nome
         for nome, ok in (
             ("valor do terreno", res.terreno is not None and not res.terreno.insuficiente),
             ("CUB", caso.cub is not None),
-            ("benfeitorias (área, padrão, idade e estado)", bool(benf)),
         )
         if not ok
-    ]
+    ] + _faltas_benfeitorias(caso)
     if faltam or res.terreno is None or caso.cub is None:
-        trilha.aviso(
-            "EVOLUTIVO_NAO_CALCULADO",
-            "Método evolutivo não calculado; falta: " + ", ".join(faltam),
-            fc_informado="fator_comercializacao" in caso.model_fields_set,
-        )
-        return
+        texto = "Método evolutivo não calculado; falta: " + ", ".join(faltam)
+        informado = "fator_comercializacao" in caso.model_fields_set
+        if informado:
+            texto += ". O fator de comercialização informado não foi usado"
+        trilha.aviso("EVOLUTIVO_NAO_CALCULADO", texto, fc_informado=informado)
+        return ", ".join(faltam)
     ev = evolutivo(
         res.terreno.valor,
         benf,
@@ -277,7 +340,7 @@ def _evolutivo(caso: Caso, res: ResultadoCaso) -> None:
         fator_comercializacao=caso.fator_comercializacao,
     )
     res.evolutivo = ev
-    for b in ev.benfeitorias:
+    for b in ev.benfeitorias if caso.benfeitorias is not None else ():
         if b.depreciacao.idade_limitada:
             trilha.aviso("DECISAO_DO_MOTOR", f"{b.descricao}: idade acima da vida útil; depreciação limitada")
     trilha.regra(
@@ -298,6 +361,7 @@ def _evolutivo(caso: Caso, res: ResultadoCaso) -> None:
         if observado is not None:
             texto += f"; FC observado no mercado: {observado:.3f}".replace(".", ",")
         trilha.aviso("FC_ARBITRADO", texto, fonte=FONTE_EVOLUTIVO, fc_observado=observado)
+    return None
 
 
 def _benfeitorias(caso: Caso) -> list[Benfeitoria]:

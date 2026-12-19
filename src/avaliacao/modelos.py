@@ -12,7 +12,8 @@ from avaliacao import normas
 
 
 class _Modelo(BaseModel):
-    model_config = ConfigDict(extra="forbid", frozen=True)
+    # allow_inf_nan=False: Infinity/NaN no caso viraria JSON inválido no resultado (QA-021)
+    model_config = ConfigDict(extra="forbid", frozen=True, allow_inf_nan=False)
 
 
 class Natureza(StrEnum):
@@ -50,6 +51,9 @@ class Topografia(StrEnum):
 
 
 Fracao = Annotated[float, Field(ge=0, lt=1)]
+# Faixas de sanidade das premissas: fora delas o valor é absurdo, não uma escolha técnica (QA-022).
+Expoente = Annotated[float, Field(ge=0, le=1)]
+FatorPremissa = Annotated[float, Field(ge=0.5, le=1.5)]
 Pontos = Annotated[int, Field(ge=1, le=3)]
 
 
@@ -60,18 +64,24 @@ def _pp() -> normas.PremissasPadrao:
 class Premissas(_Modelo):
     """Premissas do caso. Padrões vêm de normas/premissas_padrao.yaml; o laudo deve justificá-las."""
 
-    bdi: Annotated[float, Field(ge=0)] = Field(default_factory=lambda: _pp().bdi)
-    vida_util_anos: PositiveFloat = Field(default_factory=lambda: _pp().vida_util_anos)
+    bdi: Annotated[float, Field(ge=0, le=1)] = Field(default_factory=lambda: _pp().bdi)
+    vida_util_anos: Annotated[float, Field(ge=10, le=150)] = Field(
+        default_factory=lambda: _pp().vida_util_anos
+    )
     valor_residual: Fracao = Field(default_factory=lambda: _pp().valor_residual)
-    fator_oferta: PositiveFloat = Field(default_factory=lambda: _pp().fator_oferta)
-    coeficiente_esquina: PositiveFloat = Field(default_factory=lambda: _pp().coeficiente_esquina)
-    limite_diferenca_area: Annotated[float, Field(ge=0)] = Field(
+    fator_oferta: Annotated[float, Field(ge=0.5, le=1)] = Field(default_factory=lambda: _pp().fator_oferta)
+    coeficiente_esquina: Annotated[float, Field(ge=1, le=1.5)] = Field(
+        default_factory=lambda: _pp().coeficiente_esquina
+    )
+    limite_diferenca_area: Annotated[float, Field(ge=0, le=1)] = Field(
         default_factory=lambda: _pp().fator_area.limite_diferenca
     )
-    expoente_area_ate_limite: float = Field(default_factory=lambda: _pp().fator_area.expoente_ate_limite)
-    expoente_area_acima_limite: float = Field(default_factory=lambda: _pp().fator_area.expoente_acima_limite)
-    expoente_testada: float = Field(default_factory=lambda: _pp().expoente_testada)
-    topografia: dict[Topografia, PositiveFloat] = Field(
+    expoente_area_ate_limite: Expoente = Field(default_factory=lambda: _pp().fator_area.expoente_ate_limite)
+    expoente_area_acima_limite: Expoente = Field(
+        default_factory=lambda: _pp().fator_area.expoente_acima_limite
+    )
+    expoente_testada: Expoente = Field(default_factory=lambda: _pp().expoente_testada)
+    topografia: dict[Topografia, FatorPremissa] = Field(
         default_factory=lambda: {Topografia(k): v for k, v in _pp().topografia.items()}
     )
 

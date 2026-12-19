@@ -15,7 +15,7 @@ from typer.testing import CliRunner
 
 from avaliacao.calculo import ResultadoCaso, avaliar
 from avaliacao.cli import app
-from avaliacao.conclusao import arredondar, concluir
+from avaliacao.conclusao import Candidatos, arredondar, concluir
 from avaliacao.modelos import BaseMunicipal, Caso, Metodo
 from avaliacao.trilha import Trilha
 
@@ -65,7 +65,9 @@ def test_piso_e_a_maior_base_municipal() -> None:
 
 @pytest.mark.parametrize(("piso", "abaixo"), [(1_466_000.0, False), (1_466_000.01, True)])
 def test_piso_no_limite_exato(piso: float, abaixo: bool) -> None:
-    c = concluir(1_466_403.25, None, None, None, [BaseMunicipal(descricao="IPTU", valor=piso)], Trilha())
+    c = concluir(
+        Candidatos(1_466_403.25, None), None, None, [BaseMunicipal(descricao="IPTU", valor=piso)], Trilha()
+    )
     assert c is not None
     assert c.abaixo_do_piso is abaixo
 
@@ -88,7 +90,6 @@ def test_cli_mostra_a_diferenca_para_a_sefaz_em_formato_brasileiro(tmp_path: Pat
     assert "em relação ao valor da Sefaz: -33,4%" in r.output
 
 
-@pytest.mark.xfail(strict=True, reason="QA-024")
 def test_confronto_sefaz_nao_cita_tabela_de_veiculos() -> None:
     d = _base()
     d["valor_referencia_sefaz"] = 2_200_000
@@ -132,7 +133,6 @@ def test_metodo_comparativo_com_imovel_insuficiente_e_erro() -> None:
         _avaliar(d)
 
 
-@pytest.mark.xfail(strict=True, reason="QA-025")
 def test_erro_do_metodo_evolutivo_diz_o_que_faltou() -> None:
     d = _base()
     del d["avaliando"]["estado"]
@@ -141,7 +141,6 @@ def test_erro_do_metodo_evolutivo_diz_o_que_faltou() -> None:
         _avaliar(d)
 
 
-@pytest.mark.xfail(strict=True, reason="QA-017")
 def test_troca_automatica_para_o_evolutivo_e_avisada() -> None:
     d = _base()
     d["amostras_imovel"] = d["amostras_imovel"][:2]  # comparativo insuficiente
@@ -153,7 +152,6 @@ def test_troca_automatica_para_o_evolutivo_e_avisada() -> None:
     assert explicado or "insuficiente" in regra.descricao.lower()
 
 
-@pytest.mark.xfail(strict=True, reason="QA-016")
 def test_lote_vago_tem_valor_adotado() -> None:
     d = _base()
     d["amostras_imovel"] = []

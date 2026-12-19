@@ -80,12 +80,19 @@ class AmostrasMinimas(_Base):
     minimo: int
 
 
+class Arredondamento(_Base):
+    fonte: str
+    conferido: bool = False
+    limite: float
+
+
 class NBR14653_2(_Base):  # noqa: N801 - nome da norma
     versao: str
     fatores: Fatores
     precisao: Precisao
     fator_individual: FatorIndividual
     amostras_minimas: AmostrasMinimas
+    arredondamento: Arredondamento
     campo_arbitrio: CampoArbitrio
 
 

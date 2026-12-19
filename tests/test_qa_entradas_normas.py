@@ -234,7 +234,6 @@ _NAO_FINITOS = [
 ]
 
 
-@pytest.mark.xfail(strict=True, reason="QA-021")
 @pytest.mark.parametrize(("de", "para"), _NAO_FINITOS, ids=["preco", "area", "cub", "outras", "sefaz", "bdi"])
 def test_valor_nao_finito_e_rejeitado_na_validacao(de: str, para: str) -> None:
     texto = CASO.read_text(encoding="utf-8")
@@ -253,7 +252,6 @@ def test_resultado_do_caso_valido_e_json_estrito(referencia: ResultadoCaso) -> N
 # --- premissas (QA-022) ------------------------------------------------------------------------------
 
 
-@pytest.mark.xfail(strict=True, reason="QA-022")
 def test_premissa_absurda_nao_gera_valor_adotado_zero() -> None:
     d = _base()
     d["premissas"] = {"fator_oferta": 1e-7}
@@ -265,7 +263,6 @@ def test_premissa_absurda_nao_gera_valor_adotado_zero() -> None:
     assert res.conclusao.valor_adotado > 0
 
 
-@pytest.mark.xfail(strict=True, reason="QA-022")
 def test_premissa_diferente_do_padrao_fica_registrada_na_trilha() -> None:
     d = _base()
     d["premissas"] = {"fator_oferta": 0.80}
@@ -277,7 +274,6 @@ def test_premissa_diferente_do_padrao_fica_registrada_na_trilha() -> None:
 # --- Fd do avaliando igual a zero (QA-026, mesmo cenário de REV-014) ---------------------------------
 
 
-@pytest.mark.xfail(strict=True, reason="QA-026")
 @pytest.mark.parametrize("idade", [70, 80])
 def test_avaliando_com_fd_zero_sai_com_codigo_2_sem_traceback(tmp_path: Path, idade: int) -> None:
     d = _base()

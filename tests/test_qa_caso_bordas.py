@@ -159,9 +159,11 @@ def test_avaliando_sem_idade_ou_estado_neutraliza_conservacao_e_registra(campo: 
     assert res.imovel is not None
     for h in res.imovel.amostras:
         assert h.fatores["conservacao"] == 1.0
-        assert "conservacao" in h.neutralizados
+        assert "conservacao" in h.neutralizados_avaliando  # dado ausente no avaliando (QA-018)
+    # um aviso só, atribuído ao avaliando, em vez de um por amostra (QA-018)
     eventos = [e for e in res.trilha.eventos if e.codigo == "FATOR_NEUTRALIZADO"]
-    assert len(eventos) == len(res.imovel.amostras)
+    assert len(eventos) == 1
+    assert eventos[0].detalhes["origem"] == "avaliando"
 
 
 def test_evolutivo_omitido_e_explicado_na_trilha() -> None:

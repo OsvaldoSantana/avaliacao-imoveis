@@ -42,6 +42,9 @@ class Trilha:
         self.eventos.append(Evento("regra", codigo, descricao, fonte, dict(detalhes)))
 
     def aviso(self, codigo: str, descricao: str, fonte: str | None = None, **detalhes: Detalhe) -> None:
+        """Avisos com o mesmo código e texto entram uma vez só (QA-018)."""
+        if any(e.tipo == "aviso" and e.codigo == codigo and e.descricao == descricao for e in self.eventos):
+            return
         self.eventos.append(Evento("aviso", codigo, descricao, fonte, dict(detalhes)))
 
     def codigos(self) -> list[str]:
@@ -59,9 +62,16 @@ def sha256(texto: str | bytes) -> str:
     return hashlib.sha256(texto.encode("utf-8") if isinstance(texto, str) else texto).hexdigest()
 
 
-def hash_entradas(modelo: BaseModel) -> str:
-    """SHA-256 do caso validado em JSON canônico (chaves ordenadas, sem espaços, padrões já preenchidos)."""
-    return sha256(json_canonico(modelo.model_dump(mode="json")))
+def hash_entradas(modelo: BaseModel, presumidos: tuple[str, ...] = ()) -> str:
+    """SHA-256 do caso validado em JSON canônico (chaves ordenadas, sem espaços, padrões preenchidos).
+
+    `presumidos` lista os campos omitidos cujo padrão o motor presume e avisa: entram no hash porque o
+    resultado muda (QA-015). Fora deles, escrever um padrão ou omiti-lo dá o mesmo hash.
+    """
+    dados = modelo.model_dump(mode="json")
+    if presumidos:
+        dados = {**dados, "_presumidos": sorted(presumidos)}
+    return sha256(json_canonico(dados))
 
 
 def _commit_git() -> str | None:

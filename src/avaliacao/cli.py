@@ -10,24 +10,12 @@ import typer
 from pydantic import ValidationError
 
 from avaliacao.calculo import ResultadoCaso, ResultadoFatores, avaliar
+from avaliacao.formato import brl, numero, porcentagem
 from avaliacao.modelos import Caso
-from avaliacao.saida import hash_resultado, para_dict, trilha_dict
+from avaliacao.saida import divergencias, hash_resultado, para_dict, trilha_dict
 from avaliacao.trilha import ambiente, sha256
 
 app = typer.Typer(help="Motor de avaliação de imóveis urbanos (ABNT NBR 14653-2).", no_args_is_help=True)
-
-
-def numero(v: float, casas: int = 2) -> str:
-    """Formato brasileiro: 1.234,56."""
-    return f"{v:,.{casas}f}".replace(",", "_").replace(".", ",").replace("_", ".")
-
-
-def brl(v: float) -> str:
-    return f"R$ {numero(v)}"
-
-
-def porcentagem(v: float, casas: int = 1) -> str:
-    return f"{'+' if v > 0 else ''}{numero(v * 100, casas)}%"
 
 
 def _resumo_metodo(nome: str, r: ResultadoFatores) -> list[str]:
@@ -120,10 +108,11 @@ def calcular(
         dados = para_dict(res)
         dados["hash_arquivo_caso"] = sha256(bruto)
         (saida / "resultado.json").write_text(
-            json.dumps(dados, ensure_ascii=False, indent=2, sort_keys=True), encoding="utf-8"
+            json.dumps(dados, ensure_ascii=False, indent=2, sort_keys=True, allow_nan=False), encoding="utf-8"
         )
         trilha = {
             "ambiente": ambiente(),
+            "hash_entradas": res.hash_entradas,
             "hash_resultado": dados["hash_resultado"],
             "eventos": trilha_dict(res),
         }
@@ -140,15 +129,37 @@ def conferir(
     caso: Annotated[Path, typer.Argument(exists=True, dir_okay=False, help="Arquivo JSON do caso")],
     resultado: Annotated[Path, typer.Argument(exists=True, dir_okay=False, help="resultado.json a conferir")],
 ) -> None:
-    """Recalcula o caso e confere se o resultado gravado é o mesmo (hash do resultado)."""
+    """Recalcula o caso e confere o resultado gravado campo a campo (e a trilha.json ao lado, se houver).
+
+    Saída 0: confere. Saída 1: não confere. Saída 2: arquivo ilegível ou caso inválido.
+    """
     res, _ = _calcular(caso)
-    gravado = json.loads(resultado.read_text(encoding="utf-8"))
-    atual = hash_resultado(res)
-    if gravado.get("hash_resultado") == atual:
-        typer.echo(f"Confere: resultado {atual[:12]} reproduzido.")
+    gravado = _ler_json(resultado)
+    achados = divergencias(gravado, res)
+    trilha_arq = resultado.parent / "trilha.json"
+    if trilha_arq.exists():
+        trilha = _ler_json(trilha_arq)
+        if trilha.get("eventos") != json.loads(json.dumps(trilha_dict(res))):
+            achados.append("trilha.json: eventos")
+        if trilha.get("hash_resultado") != hash_resultado(res):
+            achados.append("trilha.json: hash_resultado")
+    if not achados:
+        typer.echo(f"Confere: resultado {hash_resultado(res)[:12]} reproduzido campo a campo.")
         return
-    typer.echo(f"NÃO confere: gravado {str(gravado.get('hash_resultado'))[:12]}, recalculado {atual[:12]}.")
+    typer.echo(f"NÃO confere: {len(achados)} campo(s) diferem do cálculo refeito:")
+    for campo in achados:
+        typer.echo(f"  - {campo}")
     raise typer.Exit(code=1)
+
+
+def _ler_json(arquivo: Path) -> dict[str, object]:
+    try:
+        dados: object = json.loads(arquivo.read_bytes().decode("utf-8-sig"))
+    except (UnicodeDecodeError, json.JSONDecodeError) as erro:
+        raise _erro(arquivo, "não é um JSON válido em UTF-8") from erro
+    if not isinstance(dados, dict) or not ({"hash_resultado", "hash_entradas", "eventos"} & set(dados)):  # pyright: ignore[reportUnknownArgumentType]
+        raise _erro(arquivo, "o conteúdo não é um resultado nem uma trilha do motor")
+    return dados  # pyright: ignore[reportUnknownVariableType]
 
 
 @app.command()

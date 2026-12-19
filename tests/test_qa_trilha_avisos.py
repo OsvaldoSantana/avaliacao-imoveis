@@ -47,7 +47,6 @@ def test_caso_de_referencia_nao_tem_aviso_repetido() -> None:
     assert _repetidos(_avaliar(_base())) == []
 
 
-@pytest.mark.xfail(strict=True, reason="QA-018")
 def test_idade_acima_da_vida_util_do_avaliando_avisa_uma_vez() -> None:
     d = _base()
     d["avaliando"]["idade_aparente"] = 80
@@ -56,7 +55,6 @@ def test_idade_acima_da_vida_util_do_avaliando_avisa_uma_vez() -> None:
     assert len(limitada) == 1, [e.descricao for e in limitada]
 
 
-@pytest.mark.xfail(strict=True, reason="QA-018")
 def test_amostras_nao_usadas_de_terreno_e_imovel_nao_geram_texto_identico() -> None:
     d = _base()
     d["amostras_terreno"][0]["usar"] = False
@@ -64,7 +62,6 @@ def test_amostras_nao_usadas_de_terreno_e_imovel_nao_geram_texto_identico() -> N
     assert _repetidos(_avaliar(d)) == []
 
 
-@pytest.mark.xfail(strict=True, reason="QA-018")
 def test_dado_ausente_no_avaliando_e_avisado_uma_vez_e_atribuido_ao_avaliando() -> None:
     d = _base()
     del d["avaliando"]["indice_local"]
@@ -79,14 +76,12 @@ def test_dado_ausente_no_avaliando_e_avisado_uma_vez_e_atribuido_ao_avaliando() 
 _NUMERO_AMERICANO = re.compile(r"\d\.\d+%|\d+\.\d{2}\b")
 
 
-@pytest.mark.xfail(strict=True, reason="QA-020")
 def test_avisos_mostrados_na_cli_usam_formato_brasileiro() -> None:
     r = CliRunner().invoke(app, ["calcular", str(CASO)])
     avisos = r.output.split("Avisos", 1)[1]
     assert _NUMERO_AMERICANO.findall(avisos) == []
 
 
-@pytest.mark.xfail(strict=True, reason="QA-020")
 def test_aviso_de_fator_fora_do_intervalo_usa_virgula() -> None:
     d = _base()
     d["amostras_terreno"][0]["indice_local"] = 100.0
@@ -94,7 +89,6 @@ def test_aviso_de_fator_fora_do_intervalo_usa_virgula() -> None:
     assert "0,50 a 2,00" in ev.descricao
 
 
-@pytest.mark.xfail(strict=True, reason="QA-020")
 def test_erro_do_campo_de_arbitrio_usa_formato_brasileiro(tmp_path: Path) -> None:
     d = _base()
     d["unitario_adotado_terreno"] = 2000
@@ -131,7 +125,6 @@ def test_explicacao_do_item_4_fora_do_grau_iii() -> None:
     assert f.grau is None
 
 
-@pytest.mark.xfail(strict=True, reason="QA-019")
 def test_explicacao_distingue_ponto_informado_de_ponto_por_padrao() -> None:
     informado = _base()
     informado["pontuacao_terreno"] = {"caracterizacao_avaliando": 1, "identificacao_dados": 1}
@@ -164,7 +157,6 @@ def _omitido_e_explicito() -> list[tuple[str, Dados, Dados]]:
     return pares
 
 
-@pytest.mark.xfail(strict=True, reason="QA-015")
 @pytest.mark.parametrize(
     ("campo", "omitido", "explicito"), _omitido_e_explicito(), ids=["esquina", "topografia", "fc"]
 )

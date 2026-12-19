@@ -56,8 +56,10 @@ def _explicar_intervalo(conjuntos: list[float]) -> str:
     return f"{texto}; grau III exige {a:.2f} a {b:.2f}".replace(".", ",")
 
 
-def _explicar_informado(nome: str, pontos: int) -> str:
-    return f"{nome}: {pontos} ponto(s), informado pelo avaliador (ou 1 ponto por padrão, com aviso)"
+def _explicar_informado(nome: str, pontos: int, informado: bool) -> str:
+    if informado:
+        return f"{nome}: {pontos} ponto(s), informado pelo avaliador"
+    return f"{nome}: {pontos} ponto, adotado por padrão porque o avaliador não informou"
 
 
 def _atende(itens: dict[int, int], total: int, nivel: int, exig: ExigenciaGrau) -> list[str]:
@@ -72,7 +74,11 @@ def _atende(itens: dict[int, int], total: int, nivel: int, exig: ExigenciaGrau) 
 
 
 def fundamentacao_fatores(
-    caracterizacao: int, n: int, identificacao: int, conjuntos: list[float]
+    caracterizacao: int,
+    n: int,
+    identificacao: int,
+    conjuntos: list[float],
+    informados: tuple[bool, bool] = (True, True),
 ) -> Fundamentacao:
     """Itens: 1 caracterização do avaliando; 2 quantidade de dados; 3 identificação dos dados;
     4 intervalo do conjunto de fatores."""
@@ -81,9 +87,9 @@ def fundamentacao_fatores(
     tab = normas.nbr().fatores.enquadramento
     exigencias = {"III": tab.grau_3, "II": tab.grau_2, "I": tab.grau_1}
     explicacoes = {
-        1: _explicar_informado("caracterização do avaliando", caracterizacao),
+        1: _explicar_informado("caracterização do avaliando", caracterizacao, informados[0]),
         2: _explicar_quantidade(n),
-        3: _explicar_informado("identificação dos dados de mercado", identificacao),
+        3: _explicar_informado("identificação dos dados de mercado", identificacao, informados[1]),
         4: _explicar_intervalo(conjuntos),
     }
     motivos: list[str] = []
