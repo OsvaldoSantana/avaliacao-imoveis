@@ -16,6 +16,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 
 from openpyxl import Workbook
+from openpyxl.cell.cell import Cell, MergedCell
 from openpyxl.comments import Comment
 from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter
@@ -40,6 +41,19 @@ CABECALHO = PatternFill("solid", fgColor="DDE4EE")
 Valor = str | float | int | bool | None
 """O que uma célula recebe: valor de entrada ou fórmula (texto que começa com '=')."""
 
+
+class _Texto(str):
+    """Texto vindo do caso ou do CSV: gravado como texto mesmo começando com '=' (QA-032)."""
+
+    __slots__ = ()
+
+
+def _texto(cel: Cell | MergedCell, valor: str) -> None:
+    assert isinstance(cel, Cell)  # a memória não mescla células
+    cel.value = valor
+    cel.data_type = "s"
+
+
 Mapa = dict[str, tuple[str, str]]
 """Grandeza (mesmas chaves da fixture de referência) → (aba, célula)."""
 
@@ -61,12 +75,16 @@ class _Folha:
         return self.ws.title
 
     def titulo(self, texto: str) -> None:
-        self.ws.cell(self.linha, 1, texto).font = TITULO
+        cel = self.ws.cell(self.linha, 1)
+        _texto(cel, texto)
+        cel.font = TITULO
         self.linha += 2
 
     def secao(self, texto: str) -> None:
         self.linha += 1
-        self.ws.cell(self.linha, 1, texto).font = NEGRITO
+        cel = self.ws.cell(self.linha, 1)
+        _texto(cel, texto)
+        cel.font = NEGRITO
         self.linha += 1
 
     def campo(
@@ -79,13 +97,19 @@ class _Folha:
         formato: str | None = None,
     ) -> str:
         """Escreve rótulo e valor (ou fórmula) na linha atual; devolve a referência absoluta da célula."""
-        self.ws.cell(self.linha, 1, rotulo).font = NORMAL
+        rot = self.ws.cell(self.linha, 1)
+        _texto(rot, rotulo)
+        rot.font = NORMAL
         c = self.ws.cell(self.linha, 2, valor)
+        if isinstance(valor, _Texto):
+            _texto(c, valor)
         c.font = NORMAL if isinstance(valor, str) and valor.startswith("=") else ENTRADA
         if formato:
             c.number_format = formato
         if fonte:
-            self.ws.cell(self.linha, 3, fonte).font = NORMAL
+            fc = self.ws.cell(self.linha, 3)
+            _texto(fc, fonte)
+            fc.font = NORMAL
         ref = _ref(self.nome, c.coordinate)
         if chave:
             self.mapa[chave] = (self.nome, c.coordinate)
@@ -162,6 +186,30 @@ def _normas(f: _Folha, caso: Caso) -> _Normas:
     n.refs["lim_div"] = f.campo(
         "Divergência máxima entre métodos", padrao.limite_divergencia_metodos, fonte=fonte_p
     )
+    am = nbr.amostras_minimas
+    n.refs["amostras_min"] = f.campo("Amostras mínimas por método", am.minimo, fonte=am.fonte)
+    fat = nbr.fatores
+    for g, q in (("3", fat.quantidade_minima.grau_3), ("2", fat.quantidade_minima.grau_2),
+                 ("1", fat.quantidade_minima.grau_1)):  # fmt: skip
+        n.refs[f"qtd_{g}"] = f.campo(f"Tabela 3, item 2: dados para {g} pontos", q, fonte=fat.fonte)
+    for g, (a, b) in (("3", fat.intervalo_conjunto.grau_3), ("2", fat.intervalo_conjunto.grau_2),
+                      ("1", fat.intervalo_conjunto.grau_1)):  # fmt: skip
+        n.refs[f"int_{g}_min"] = f.campo(
+            f"Tabela 3, item 4: conjunto mínimo para {g} pontos", a, fonte=fat.fonte
+        )
+        n.refs[f"int_{g}_max"] = f.campo(
+            f"Tabela 3, item 4: conjunto máximo para {g} pontos", b, fonte=fat.fonte
+        )
+    for g, nivel, ex in (("III", 3, fat.enquadramento.grau_3), ("II", 2, fat.enquadramento.grau_2),
+                         ("I", 1, fat.enquadramento.grau_1)):  # fmt: skip
+        n.refs[f"t4_{g}_pontos"] = f.campo(
+            f"Tabela 4, grau {g}: pontos mínimos", ex.pontos_minimos, fonte=fat.fonte
+        )
+        for item in (1, 2, 3, 4):
+            minimo = nivel if item in ex.itens_obrigatorios_no_grau else ex.demais_no_minimo
+            n.refs[f"t4_{g}_{item}"] = f.campo(
+                f"Tabela 4, grau {g}: mínimo do item {item}", minimo, fonte=fat.fonte
+            )
     n.refs["prof_min"] = f.campo(
         "Profundidade mínima (m)", geo.profundidade.minima, fonte=geo.profundidade.fonte
     )
@@ -344,6 +392,8 @@ def _escrever_tabela(f: _Folha, metodo: str, colunas: list[_Coluna], linhas: lis
         for j, col in enumerate(colunas, start=1):
             valor = col.formula(f.linha)
             cel = f.ws.cell(f.linha, j, valor)
+            if isinstance(valor, _Texto):
+                _texto(cel, valor)
             cel.font = NORMAL if isinstance(valor, str) and valor.startswith("=") else ENTRADA
             if col.formato:
                 cel.number_format = col.formato
@@ -364,6 +414,7 @@ def _bloco_estatistico(
     homog: str,
     razao: str,
     entra: str,
+    conjunto: str,
     primeira: int,
     ultima: int,
     area_base: str,
@@ -424,10 +475,18 @@ def _bloco_estatistico(
         chave=f"{metodo}.estimativa.amplitude_relativa",
     )
     tol = nm["tolerancia"]
+    r["n"] = n
+    r["conjunto"] = rng(conjunto)
+    r["entra"] = u
+    r["suficiente"] = f.campo(
+        "Amostras suficientes (n ≥ mínimo)",
+        f"={n}>={nm['amostras_min']}",
+        fonte=normas.nbr().amostras_minimas.fonte,
+    )
     r["precisao"] = f.campo(
         "Grau de precisão",
-        f'=IF({amp}="","sem grau",IF({amp}<={nm["prec_3"]}+{tol},"III",IF({amp}<={nm["prec_2"]}+{tol},"II",'
-        f'IF({amp}<={nm["prec_1"]}+{tol},"I","sem grau"))))',
+        f'=IF(NOT({r["suficiente"]}),"sem grau",IF({amp}="","sem grau",IF({amp}<={nm["prec_3"]}+{tol},"III",'
+        f'IF({amp}<={nm["prec_2"]}+{tol},"II",IF({amp}<={nm["prec_1"]}+{tol},"I","sem grau")))))',
         chave=f"{metodo}.precisao",
         fonte=normas.nbr().precisao.fonte,
     )
@@ -467,8 +526,8 @@ def _aba_terreno(f: _Folha, caso: Caso, r: ResultadoFatores, nm: _Normas, c: _Ca
         return ids[lin - f_inicio]
 
     f_inicio = f.linha + 1
-    cols.append(_Coluna("Amostra", None, linha_id))
-    cols.append(_Coluna("Fonte", None, lambda lin: a(linha_id(lin)).fonte))
+    cols.append(_Coluna("Amostra", None, lambda lin: _Texto(linha_id(lin))))
+    cols.append(_Coluna("Fonte", None, lambda lin: _Texto(a(linha_id(lin)).fonte)))
     cols.append(_Coluna("Natureza", None, lambda lin: a(linha_id(lin)).natureza.value))
     cols.append(_Coluna("Preço (R$)", None, lambda lin: a(linha_id(lin)).preco))
     cols.append(_Coluna("Área (m²)", None, lambda lin: a(linha_id(lin)).area))
@@ -539,7 +598,7 @@ def _aba_terreno(f: _Folha, caso: Caso, r: ResultadoFatores, nm: _Normas, c: _Ca
     ultima = f.linha - 1
     if r.ignoradas:
         f.linha += 1
-        f.ws.cell(f.linha, 1, "Marcadas para não usar: " + ", ".join(r.ignoradas)).font = NORMAL
+        _texto(f.ws.cell(f.linha, 1), "Marcadas para não usar: " + ", ".join(r.ignoradas))
         f.linha += 1
     return _bloco_estatistico(
         f,
@@ -548,6 +607,7 @@ def _aba_terreno(f: _Folha, caso: Caso, r: ResultadoFatores, nm: _Normas, c: _Ca
         homog,
         razao,
         entra,
+        conj,
         f_inicio,
         ultima,
         c["area_terreno"],
@@ -566,8 +626,8 @@ def _aba_imovel(f: _Folha, caso: Caso, r: ResultadoFatores, nm: _Normas, c: _Cas
         return amostras[ids[lin - f_inicio]]
 
     cols: list[_Coluna] = [
-        _Coluna("Amostra", None, lambda lin: ids[lin - f_inicio]),
-        _Coluna("Fonte", None, lambda lin: a(lin).fonte),
+        _Coluna("Amostra", None, lambda lin: _Texto(ids[lin - f_inicio])),
+        _Coluna("Fonte", None, lambda lin: _Texto(a(lin).fonte)),
         _Coluna("Natureza", None, lambda lin: a(lin).natureza.value),
         _Coluna("Preço (R$)", None, lambda lin: a(lin).preco),
         _Coluna("Área construída (m²)", None, lambda lin: a(lin).area_construida),
@@ -653,7 +713,7 @@ def _aba_imovel(f: _Folha, caso: Caso, r: ResultadoFatores, nm: _Normas, c: _Cas
     ultima = f.linha - 1
     if r.ignoradas:
         f.linha += 1
-        f.ws.cell(f.linha, 1, "Marcadas para não usar: " + ", ".join(r.ignoradas)).font = NORMAL
+        _texto(f.ws.cell(f.linha, 1), "Marcadas para não usar: " + ", ".join(r.ignoradas))
         f.linha += 1
     return _bloco_estatistico(
         f,
@@ -662,6 +722,7 @@ def _aba_imovel(f: _Folha, caso: Caso, r: ResultadoFatores, nm: _Normas, c: _Cas
         homog,
         razao,
         entra,
+        conj,
         f_inicio,
         ultima,
         c["area_construida"],
@@ -693,7 +754,7 @@ def _aba_evolutivo(
         lin = f.linha
         vida = b.vida_util_anos if b.vida_util_anos is not None else nm["vida"]
         valores: list[Valor] = [
-            b.descricao, b.area, b.coef_equivalencia, f"=B{lin}*C{lin}", b.padrao.value,
+            _Texto(b.descricao), b.area, b.coef_equivalencia, f"=B{lin}*C{lin}", b.padrao.value,
             f"=VLOOKUP(E{lin},{c.cub},2,FALSE)", f"=D{lin}*F{lin}*(1+{nm['bdi']})", b.idade_aparente,
             vida if isinstance(vida, float) else f"={vida}", b.estado.value, f"=MIN(H{lin}/I{lin},1)",
             f"=0.5*(K{lin}+K{lin}^2)", f"={_heidecke(f'J{lin}', nm)}", f"=L{lin}+(1-L{lin})*M{lin}",
@@ -701,6 +762,8 @@ def _aba_evolutivo(
         ]  # fmt: skip
         for j, v in enumerate(valores, start=1):
             cel = f.ws.cell(lin, j, v)
+            if isinstance(v, _Texto):
+                _texto(cel, v)
             cel.font = NORMAL if isinstance(v, str) and v.startswith("=") else ENTRADA
         if i == 0:
             f.mapa["evolutivo.custo_novo"] = (f.nome, f"G{lin}")
@@ -718,22 +781,59 @@ def _aba_evolutivo(
     return vi
 
 
-def _aba_enquadramento(f: _Folha, res: ResultadoCaso, metodos: dict[str, dict[str, str]]) -> None:
+def _aba_enquadramento(
+    f: _Folha, res: ResultadoCaso, nm: _Normas, metodos: dict[str, dict[str, str]]
+) -> None:
+    """Itens 2 e 4 da Tabela 3 e o grau da Tabela 4 em fórmula (REV-029); itens 1 e 3 são do avaliador."""
     f.titulo("Enquadramento: fundamentação (Tabelas 3 e 4) e precisão (Tabela 5)")
+    tol = nm["tolerancia"]
     for nome, r in (("terreno", res.terreno), ("imovel", res.imovel)):
         if r is None or nome not in metodos:
             continue
+        m = metodos[nome]
         f.secao(nome.capitalize())
-        refs = [
-            f.campo(f"Item {i}: {r.fundamentacao.explicacoes.get(i, '')}", pts)
-            for i, pts in sorted(r.fundamentacao.itens.items())
-        ]
-        f.campo("Total de pontos", f"=SUM({','.join(refs)})", chave=f"{nome}.fundamentacao.total")
-        f.campo("Grau de fundamentação", r.fundamentacao.grau or "sem grau", chave=f"{nome}.fundamentacao",
-                fonte=normas.nbr().fatores.fonte)  # fmt: skip
+        ex = r.fundamentacao.explicacoes
+        i1 = f.campo(f"Item 1 (informado): {ex.get(1, '')}", r.fundamentacao.itens[1])
+        n = m["n"]
+        i2 = f.campo(
+            "Item 2: quantidade de dados efetivamente usados",
+            f"=IF({n}>={nm['qtd_3']},3,IF({n}>={nm['qtd_2']},2,IF({n}>={nm['qtd_1']},1,0)))",
+            chave=f"{nome}.fundamentacao.item_2",
+        )
+        i3 = f.campo(f"Item 3 (informado): {ex.get(3, '')}", r.fundamentacao.itens[3])
+        lo = f.campo(
+            "Menor conjunto de fatores (amostras que entram)",
+            f"=_xlfn.MINIFS({m['conjunto']},{m['entra']},1)",
+        )
+        hi = f.campo(
+            "Maior conjunto de fatores (amostras que entram)",
+            f"=_xlfn.MAXIFS({m['conjunto']},{m['entra']},1)",
+        )
+
+        def dentro(g: str, lo: str = lo, hi: str = hi) -> str:
+            return f"AND({lo}>={nm[f'int_{g}_min']}-{tol},{hi}<={nm[f'int_{g}_max']}+{tol})"
+
+        i4 = f.campo(
+            "Item 4: intervalo do conjunto de fatores",
+            f"=IF({n}=0,0,IF({dentro('3')},3,IF({dentro('2')},2,IF({dentro('1')},1,0))))",
+            chave=f"{nome}.fundamentacao.item_4",
+        )
+        itens = (i1, i2, i3, i4)
+        total = f.campo("Total de pontos", f"=SUM({','.join(itens)})", chave=f"{nome}.fundamentacao.total")
+
+        def atende(g: str, itens: tuple[str, ...] = itens, total: str = total) -> str:
+            minimos = ",".join(f"{ref}>={nm[f't4_{g}_{k}']}" for k, ref in enumerate(itens, start=1))
+            return f"AND({total}>={nm[f't4_{g}_pontos']},{minimos})"
+
+        f.campo(
+            "Grau de fundamentação",
+            f'=IF({atende("III")},"III",IF({atende("II")},"II",IF({atende("I")},"I","sem grau")))',
+            chave=f"{nome}.fundamentacao",
+            fonte=normas.nbr().fatores.fonte,
+        )
         for motivo in r.fundamentacao.motivos:
-            f.campo("", motivo)
-        f.campo("Grau de precisão", f"={metodos[nome]['precisao']}")
+            f.campo("", _Texto(motivo))
+        f.campo("Grau de precisão", f"={m['precisao']}")
 
 
 def _arredondar(v: str, nm: _Normas) -> tuple[str, str]:
@@ -761,15 +861,31 @@ def _aba_conclusao(
     if c is None:
         f.campo("Sem conclusão", "ver a aba Trilha")
         return
-    f.campo("Método adotado", c.metodo.value, chave="conclusao.metodo")
-    lote_vago = caso.avaliando.area_construida is None
-    comp = metodos.get("terreno" if lote_vago else "imovel", {}).get("valor")
-    origem = comp if c.metodo.value == "comparativo" else vi
-    calc = f.campo("Valor calculado (R$)", f"={origem}", chave="conclusao.valor_calculado")
+    lote_vago = caso.avaliando.area_construida is None and caso.benfeitorias is None
+    base = metodos.get("terreno" if lote_vago else "imovel", {})
+    comp, comp_ok = base.get("valor"), base.get("suficiente")
+    pedido = f.campo(
+        "Método pedido no caso (em branco = o motor escolhe)",
+        caso.metodo_adotado.value if caso.metodo_adotado is not None else None,
+    )
+    tem_comp = f"AND({comp_ok})" if comp_ok else "FALSE"
+    metodo = f.campo(
+        "Método adotado",
+        f'=IF({pedido}<>"",{pedido},IF({tem_comp},"comparativo","evolutivo"))',
+        chave="conclusao.metodo",
+        fonte=normas.fonte("conclusao"),
+    )
+    se_comp = f"{comp}" if comp is not None else '""'
+    se_evo = f"{vi}" if vi is not None else '""'
+    calc = f.campo(
+        "Valor calculado (R$)",
+        f'=IF({metodo}="comparativo",{se_comp},{se_evo})',
+        chave="conclusao.valor_calculado",
+    )
     if comp is not None and vi is not None:
         f.campo(
-            "Divergência evolutivo × comparativo",
-            f"=({vi}-{comp})/{comp}",
+            "Divergência evolutivo × comparativo (só com o comparativo suficiente)",
+            f'=IF({tem_comp},({vi}-{comp})/{comp},"")',
             chave="conclusao.divergencia_metodos",
         )
         f.campo("Divergência máxima (premissas)", f"={nm['lim_div']}")
@@ -805,7 +921,10 @@ def _aba_trilha(f: _Folha, res: ResultadoCaso) -> None:
     for e in res.trilha.eventos:
         detalhes = json.dumps(e.detalhes, ensure_ascii=False, sort_keys=True, default=str)
         for j, v in enumerate((e.tipo, e.codigo, e.descricao, e.fonte, detalhes), start=1):
-            f.ws.cell(f.linha, j, v).font = NORMAL
+            cel = f.ws.cell(f.linha, j)
+            if v is not None:
+                _texto(cel, v)
+            cel.font = NORMAL
         f.linha += 1
 
 
@@ -841,7 +960,7 @@ def gerar(caso: Caso, res: ResultadoCaso) -> tuple[Workbook, Mapa]:
     else:
         f["Imovel"].titulo("Imóvel: sem amostras de imóvel (ver Trilha)")
     vi = _aba_evolutivo(f["Evolutivo"], caso, res, nm, c, metodos.get("terreno"), metodos.get("imovel"))
-    _aba_enquadramento(f["Enquadramento"], res, metodos)
+    _aba_enquadramento(f["Enquadramento"], res, nm, metodos)
     _aba_conclusao(f["Conclusao"], caso, res, nm, metodos, vi)
     _aba_trilha(f["Trilha"], res)
     for ws in folhas.values():

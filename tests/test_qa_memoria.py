@@ -138,20 +138,17 @@ def test_memoria_de_borda_recalculada_confere_com_o_motor(nome: str, tmp_path: P
 
 
 @lo
-@pytest.mark.xfail(strict=True, reason="QA-028")
 def test_memoria_com_metodo_insuficiente_nao_da_grau_de_precisao(tmp_path: Path) -> None:
     """Dois terrenos: o motor dá 'sem grau' (n < 3); a planilha calcula a amplitude e mostra 'III'."""
     assert _divergencias("dois-terrenos", S1, _dois_terrenos, tmp_path) == []
 
 
 @lo
-@pytest.mark.xfail(strict=True, reason="QA-029")
 def test_memoria_sem_divergencia_quando_o_comparativo_e_insuficiente(tmp_path: Path) -> None:
     """Duas casas: o motor adota o evolutivo e não calcula divergência; a planilha mostra +15,9%."""
     assert _divergencias("duas-casas", S1, _duas_casas, tmp_path) == []
 
 
-@pytest.mark.xfail(strict=True, reason="QA-032")
 @pytest.mark.parametrize(
     "campo",
     ["fonte da amostra", "id da amostra", "descrição da base municipal", "via da frente"],

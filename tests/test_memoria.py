@@ -78,7 +78,11 @@ def valor_do_motor(caso: Caso, res: ResultadoCaso, chave: str) -> object:  # noq
                 return 0 if p[2] in r.saneamento.excluidas else 1
             return getattr(h, p[3])
         if p[1] == "fundamentacao":
-            return r.fundamentacao.total if len(p) > 2 else (r.fundamentacao.grau or "sem grau")
+            if len(p) == 2:
+                return r.fundamentacao.grau or "sem grau"
+            if p[2] == "total":
+                return r.fundamentacao.total
+            return r.fundamentacao.itens[int(p[2].removeprefix("item_"))]
         if p[1] == "precisao":
             return r.precisao or "sem grau"
         if p[1] in {"valor", "unitario"}:
@@ -119,6 +123,8 @@ FORMULAS = (
     ".estimativa.ic_inferior", ".estimativa.ic_superior", ".estimativa.amplitude_relativa", ".campo.inferior",
     ".campo.superior", "evolutivo.custo_benfeitorias", "evolutivo.valor_terreno", "evolutivo.valor",
     "conclusao.valor_adotado", "terreno.valor", "imovel.valor",
+    # REV-029: graus, itens calculados e método também são fórmulas, para o recálculo provar alguma coisa
+    ".fundamentacao", ".item_2", ".item_4", ".precisao", "conclusao.metodo", "conclusao.valor_calculado",
 )  # fmt: skip
 
 
