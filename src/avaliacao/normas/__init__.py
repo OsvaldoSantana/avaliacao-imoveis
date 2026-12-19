@@ -5,10 +5,10 @@ from __future__ import annotations
 import hashlib
 from functools import cache
 from importlib import resources
-from typing import Literal
+from typing import Annotated, Literal
 
 import yaml
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field, PositiveFloat, model_validator
 
 ARQUIVOS = ("nbr14653_2_2011.yaml", "tabelas_classicas.yaml", "premissas_padrao.yaml", "fontes.yaml")
 
@@ -122,6 +122,21 @@ class FatorAreaPadrao(_Base):
     expoente_acima_limite: float
 
 
+class ImportacaoPadrao(_Base):
+    """Triagem do CSV de captura: unitário bruto comparado com a mediana do mesmo tipo de amostra."""
+
+    fonte: str
+    razao_minima_mediana: PositiveFloat
+    razao_maxima_mediana: PositiveFloat
+    amostras_para_mediana: Annotated[int, Field(ge=1)]
+
+    @model_validator(mode="after")
+    def _faixa(self) -> ImportacaoPadrao:
+        if not self.razao_minima_mediana < 1 < self.razao_maxima_mediana:
+            raise ValueError("faixa de plausibilidade precisa conter a mediana (mínima < 1 < máxima)")
+        return self
+
+
 class PremissasPadrao(_Base):
     fonte: str
     bdi: float
@@ -134,6 +149,7 @@ class PremissasPadrao(_Base):
     topografia: dict[str, float]
     limite_divergencia_metodos: float
     arredondamento_valor: float
+    importacao: ImportacaoPadrao
 
 
 def _texto(nome: str) -> str:

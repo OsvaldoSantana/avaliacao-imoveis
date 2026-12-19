@@ -1,4 +1,4 @@
-"""Linha de comando: `avaliacao calcular`, `avaliacao conferir` e `avaliacao esquema`."""
+"""Linha de comando: `avaliacao calcular`, `importar`, `conferir` e `esquema`."""
 
 from __future__ import annotations
 
@@ -11,6 +11,8 @@ from pydantic import ValidationError
 
 from avaliacao.calculo import ResultadoCaso, ResultadoFatores, avaliar
 from avaliacao.formato import brl, numero, porcentagem
+from avaliacao.importacao import ColunaProibidaError
+from avaliacao.importacao import importar as importar_csv
 from avaliacao.modelos import Caso
 from avaliacao.saida import divergencias, hash_resultado, para_dict, trilha_dict
 from avaliacao.trilha import ambiente, sha256
@@ -127,6 +129,49 @@ def calcular(
     except OSError as erro:
         raise _erro(caso, f"não foi possível gravar em {saida}: {erro.strerror}") from erro
     typer.echo(f"Resultado e trilha gravados em {saida}")
+
+
+@app.command()
+def importar(
+    captura: Annotated[Path, typer.Argument(exists=True, dir_okay=False, help="CSV de captura de amostras")],
+    caso: Annotated[
+        Path, typer.Option("--caso", exists=True, dir_okay=False, help="Caso base (JSON) com o avaliando")
+    ],
+    saida: Annotated[Path, typer.Option("--saida", "-o", help="Arquivo JSON do caso a gravar")],
+    sobrescrever: Annotated[
+        bool, typer.Option("--sobrescrever", help="Substitui a saída se existir")
+    ] = False,
+) -> None:
+    """Importa as amostras do CSV de captura para o caso, com as regras de qualidade da coleta.
+
+    Saída 0: caso gravado (o relatório lista rejeições e avisos). Saída 1: nada gravado (saída existente ou
+    caso resultante inválido). Saída 2: CSV ilegível ou com coluna de contato ou desconhecida.
+    """
+    if saida.exists() and not sobrescrever:
+        typer.echo(f"{saida} já existe; use --sobrescrever para substituir.", err=True)
+        raise typer.Exit(code=1)
+    base, _ = carregar(caso)
+    try:
+        texto = captura.read_bytes().decode("utf-8-sig")
+    except UnicodeDecodeError as erro:
+        typer.echo(f"Erro no CSV {captura.name}: o arquivo não está em UTF-8", err=True)
+        raise typer.Exit(code=2) from erro
+    try:
+        novo, relatorio = importar_csv(texto, base)
+    except ColunaProibidaError as erro:
+        typer.echo(f"Erro no CSV {captura.name}: {erro}", err=True)
+        raise typer.Exit(code=2) from erro
+    except ValueError as erro:
+        typer.echo(f"Nada gravado: {erro}", err=True)
+        raise typer.Exit(code=1) from erro
+    typer.echo(relatorio.texto())
+    try:
+        saida.parent.mkdir(parents=True, exist_ok=True)
+        saida.write_text(novo.model_dump_json(indent=2) + "\n", encoding="utf-8")
+    except OSError as erro:
+        typer.echo(f"Não foi possível gravar {saida}: {erro.strerror}", err=True)
+        raise typer.Exit(code=1) from erro
+    typer.echo(f"Caso gravado em {saida}")
 
 
 @app.command()

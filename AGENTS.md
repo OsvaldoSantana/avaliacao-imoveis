@@ -64,6 +64,7 @@ Tipos: `feat`, `fix`, `test`, `refactor`, `docs`, `chore`, `ci`, `perf`. Escopos
 uv sync                      # instala dependências
 scripts/verificar.sh         # ruff + pyright + pytest (o mesmo que o CI roda)
 uv run avaliacao calcular casos/exemplos/sintetico-01.json   # roda um caso
+uv run avaliacao importar casos/exemplos/captura-modelo.csv --caso casos/exemplos/sintetico-01.json --saida /tmp/c.json
 ```
 
 ## Mapa do código
@@ -80,8 +81,10 @@ uv run avaliacao calcular casos/exemplos/sintetico-01.json   # roda um caso
 - `src/avaliacao/calculo.py` — orquestra um caso completo e registra regras e avisos.
 - `src/avaliacao/trilha.py` — trilha de auditoria: eventos `regra` e `aviso`, hash das entradas, ambiente.
 - `src/avaliacao/saida.py` — resultado em JSON e `hash_resultado` (só o cálculo, sem o ambiente).
+- `src/avaliacao/importacao.py` — CSV de captura para o caso, com as regras de qualidade da coleta.
 - `src/avaliacao/privacidade.py` — varredura de dados pessoais (padrões e histórico).
-- `src/avaliacao/cli.py` — `calcular` (com `--saida pasta`), `conferir caso resultado.json` e `esquema`.
+- `src/avaliacao/cli.py` — `calcular` (com `--saida pasta`), `importar captura.csv --caso --saida`,
+  `conferir caso resultado.json` e `esquema`.
 - `tests/` — inclui testes de referência contra a planilha validada do kit (`tests/test_referencia_planilha.py`).
 
 ## Estilo

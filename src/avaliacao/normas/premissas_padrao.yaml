@@ -20,3 +20,10 @@ topografia:
 # Conclusão (prática do kit; não é limite da norma)
 limite_divergencia_metodos: 0.15
 arredondamento_valor: 1000
+# Importação do CSV de captura (S2-03). Triagem da coleta, não limite da norma: a amostra fora da faixa entra com
+# usar = false e só volta ao cálculo quando o avaliador a confirma no CSV (coluna confirmada = S).
+importacao:
+  fonte: "Regra do projeto: triagem de plausibilidade da coleta em relação à mediana do tipo; não é limite da NBR 14653-2"
+  razao_minima_mediana: 0.50
+  razao_maxima_mediana: 2.00
+  amostras_para_mediana: 3

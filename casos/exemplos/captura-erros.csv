@@ -1,0 +1,12 @@
+id;tipo;fonte;data_coleta;print;endereco;lat;lon;natureza;preco;area_terreno;area_construida;testada;padrao;idade_aparente;estado;esquina;topografia;indice_local;usar
+E1;terreno;placa;2026-12-01;prints/E1.png;Rua Exemplo, Qd. 1, Bairro Fictício;;;oferta;;400;;;;;;;;;S
+E2;terreno;;2026-12-01;prints/E2.png;Rua Exemplo, Qd. 2, Bairro Fictício;;;oferta;400000;400;;;;;;;;;S
+E3;terreno;placa;2026-12-01;prints/E3.png;Rua Exemplo, Qd. 3, Bairro Fictício;;;oferta;0;400;;;;;;;;;S
+E4;terreno;placa;2026-12-01;prints/E4.png;Rua Exemplo, Qd. 4, Bairro Fictício;;;oferta;400000;-10;;;;;;;;;S
+E5;casa;placa;2026-12-01;prints/E5.png;Rua Exemplo, Qd. 5, Bairro Fictício;;;oferta;900000;400;;;N;10;c;;;;S
+E6;galpao;placa;2026-12-01;prints/E6.png;Rua Exemplo, Qd. 6, Bairro Fictício;;;oferta;900000;400;;;;;;;;;S
+E7;terreno;placa;01/12/2026;prints/E7.png;Rua Exemplo, Qd. 7, Bairro Fictício;;;oferta;400000;400;;;;;;;;;S
+E8;terreno;placa;2026-12-01;prints/E8.png;Rua Exemplo, Qd. 8, Bairro Fictício;;;leilao;400000;400;;;;;;;;;S
+E9;terreno;placa;2026-12-01;prints/E9.png;Rua Exemplo, Qd. 9, Bairro Fictício;;;oferta;quatrocentos mil;400;;;;;;;;;S
+E10;terreno;placa;2026-12-01;prints/E10.png;Rua Exemplo, Qd. 10, Bairro Fictício;;;oferta;400000;400;;;;;;;;;talvez
+E11;terreno;placa;2026-12-01;;Rua Exemplo, Qd. 11, Bairro Fictício;;;oferta;400000;400;;;;;;;;;S

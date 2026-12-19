@@ -126,6 +126,12 @@ class _Amostra(_Modelo):
     data_coleta: date | None = None
     esquina: bool | None = None
     indice_local: PositiveFloat | None = None
+    endereco: Texto | None = None
+    """Endereço ou face de quadra, para o laudo identificar a amostra. Sem nome de pessoa (LGPD)."""
+    evidencia: Texto | None = None
+    """Caminho do print ou documento que comprova a oferta ou a transação."""
+    lat: Annotated[float, Field(ge=-90, le=90)] | None = None
+    lon: Annotated[float, Field(ge=-180, le=180)] | None = None
 
 
 class AmostraTerreno(_Amostra):
