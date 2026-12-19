@@ -15,7 +15,12 @@ from avaliacao.modelos import Caso
 from avaliacao.saida import divergencias, hash_resultado, para_dict, trilha_dict
 from avaliacao.trilha import ambiente, sha256
 
-app = typer.Typer(help="Motor de avaliação de imóveis urbanos (ABNT NBR 14653-2).", no_args_is_help=True)
+# pretty_exceptions_show_locals=False: um traceback nunca despeja o caso do cliente no terminal (S2-10.4)
+app = typer.Typer(
+    help="Motor de avaliação de imóveis urbanos (ABNT NBR 14653-2).",
+    no_args_is_help=True,
+    pretty_exceptions_show_locals=False,
+)
 
 
 def _resumo_metodo(nome: str, r: ResultadoFatores) -> list[str]:

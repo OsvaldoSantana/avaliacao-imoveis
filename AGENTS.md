@@ -49,6 +49,15 @@ Refs: S1-04
 Tipos: `feat`, `fix`, `test`, `refactor`, `docs`, `chore`, `ci`, `perf`. Escopos: `motor`, `normas`, `laudo`,
 `coleta`, `web`, `infra`, `docs`.
 
+## Privacidade
+
+- `uv run python scripts/privacidade.py padroes` procura CPF, CNPJ, e-mail e telefone nos arquivos versionados (o
+  CI roda o mesmo pelo pytest). Exceções em `scripts/privacidade-excecoes.txt`, uma expressão por linha.
+- `uv run python scripts/privacidade.py historico` procura os termos de `casos/reais/termos-proibidos.txt` em todo
+  o histórico e nas mensagens de commit, mostrando só o índice do termo.
+- Gancho recomendado em `.git/hooks/pre-push`:
+  `uv run python scripts/privacidade.py padroes && uv run python scripts/privacidade.py historico`.
+
 ## Comandos
 
 ```bash
@@ -60,7 +69,7 @@ uv run avaliacao calcular casos/exemplos/sintetico-01.json   # roda um caso
 ## Mapa do código
 
 - `src/avaliacao/modelos.py` — entradas do caso (pydantic), validação na borda.
-- `src/avaliacao/normas/` — tabelas e limites normativos em YAML, carregados por `normas/__init__.py`.
+- `src/avaliacao/normas/` — tabelas, limites e fontes (`fontes.yaml`) em YAML, carregados por `normas/__init__.py`.
 - `src/avaliacao/depreciacao.py` — Ross-Heidecke.
 - `src/avaliacao/fatores.py` — homogeneização por fatores.
 - `src/avaliacao/estatistica.py` — Chauvenet, intervalo de confiança (t de Student), campo de arbítrio.
@@ -71,6 +80,7 @@ uv run avaliacao calcular casos/exemplos/sintetico-01.json   # roda um caso
 - `src/avaliacao/calculo.py` — orquestra um caso completo e registra regras e avisos.
 - `src/avaliacao/trilha.py` — trilha de auditoria: eventos `regra` e `aviso`, hash das entradas, ambiente.
 - `src/avaliacao/saida.py` — resultado em JSON e `hash_resultado` (só o cálculo, sem o ambiente).
+- `src/avaliacao/privacidade.py` — varredura de dados pessoais (padrões e histórico).
 - `src/avaliacao/cli.py` — `calcular` (com `--saida pasta`), `conferir caso resultado.json` e `esquema`.
 - `tests/` — inclui testes de referência contra a planilha validada do kit (`tests/test_referencia_planilha.py`).
 

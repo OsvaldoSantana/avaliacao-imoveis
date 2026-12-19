@@ -8,6 +8,8 @@ from avaliacao import normas
 from avaliacao.normas import ExigenciaGrau, Grau
 
 _GRAUS: tuple[tuple[Grau, int], ...] = (("III", 3), ("II", 2), ("I", 1))
+# Mesma tolerância do fator de área: 0.30000000000000004 é 30% (REV-010; S2-10.4)
+_TOLERANCIA = 1e-12
 
 
 def pontos_quantidade(n: int) -> int:
@@ -21,7 +23,7 @@ def pontos_intervalo(conjuntos: list[float]) -> int:
     lo, hi = min(conjuntos), max(conjuntos)
     i = normas.nbr().fatores.intervalo_conjunto
     for pontos, (a, b) in ((3, i.grau_3), (2, i.grau_2), (1, i.grau_1)):
-        if a <= lo and hi <= b:
+        if a - _TOLERANCIA <= lo and hi <= b + _TOLERANCIA:
             return pontos
     return 0
 
@@ -107,6 +109,6 @@ def precisao(amplitude_relativa: float | None) -> Grau | None:
     a = normas.nbr().precisao.amplitude_maxima
     limites: tuple[tuple[Grau, float], ...] = (("III", a.grau_3), ("II", a.grau_2), ("I", a.grau_1))
     for grau, limite in limites:
-        if amplitude_relativa <= limite:
+        if amplitude_relativa <= limite + _TOLERANCIA:
             return grau
     return None

@@ -14,6 +14,7 @@ from avaliacao import normas
 from avaliacao.calculo import avaliar
 from avaliacao.cli import app
 from avaliacao.conclusao import arredondamento
+from avaliacao.enquadramento import pontos_intervalo, precisao
 from avaliacao.modelos import Caso
 from avaliacao.saida import hash_resultado
 
@@ -143,3 +144,16 @@ def test_comparativo_insuficiente_nao_entra_na_conclusao_com_metodo_informado() 
     d["metodo_adotado"] = "comparativo"
     with pytest.raises(ValueError, match="abaixo do mínimo"):
         avaliar(Caso.model_validate(d))
+
+
+def test_nenhum_evento_da_trilha_sem_fonte(caso_sintetico: Caso) -> None:
+    assert [e.codigo for e in avaliar(caso_sintetico).trilha.eventos if not e.fonte] == []
+
+
+def test_cli_nao_mostra_variaveis_locais_em_traceback() -> None:
+    assert app.pretty_exceptions_show_locals is False
+
+
+def test_limites_de_enquadramento_com_tolerancia_de_ponto_flutuante() -> None:
+    assert precisao(0.30000000000000004) == "III"
+    assert pontos_intervalo([0.7999999999999999, 1.2500000000000002]) == 3

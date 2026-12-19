@@ -28,9 +28,6 @@ from avaliacao.modelos import Avaliando, Benfeitoria, Caso, PontuacaoInformada, 
 from avaliacao.normas import Grau
 from avaliacao.trilha import Trilha, hash_entradas
 
-FONTE_FATORES = "NBR 14653-2:2011, tratamento por fatores"
-FONTE_EVOLUTIVO = "NBR 14653-2:2011, método evolutivo"
-
 
 @dataclass(frozen=True)
 class ResultadoFatores:
@@ -77,7 +74,7 @@ def _pontos(valor: int | None, item: int, metodo: str, trilha: Trilha) -> tuple[
     trilha.aviso(
         "PONTUACAO_NAO_INFORMADA",
         f"{metodo}: item {item} da Tabela 3 não informado pelo avaliador; adotado 1 ponto",
-        fonte="NBR 14653-2:2011, Tabela 3",
+        fonte=normas.fonte("tabela_3"),
         metodo=metodo,
         item=item,
     )
@@ -122,10 +119,12 @@ def _tratar(  # noqa: PLR0917 - função interna, chamada só por avaliar()
         critico=san.critico,
         excluidas=list(san.excluidas),
     )
-    if san.n_inicial > max(normas.tabelas().chauvenet.criticos):
+    n_tabela = max(normas.tabelas().chauvenet.criticos)
+    if san.n_inicial > n_tabela:
         trilha.aviso(
             "CHAUVENET_POR_FORMULA",
-            f"{metodo}: mais de 30 dados; valor crítico calculado por z = Φ⁻¹(1 − 1/(4n))",
+            f"{metodo}: mais de {n_tabela} dados; valor crítico calculado por z = Φ⁻¹(1 − 1/(4n))",
+            fonte=normas.tabelas().chauvenet.fonte,
             metodo=metodo,
             critico=san.critico,
         )
@@ -312,7 +311,7 @@ def _evolutivo(caso: Caso, res: ResultadoCaso) -> str | None:
         trilha.aviso(
             "EVOLUTIVO_NAO_CALCULADO",
             "Método evolutivo não se aplica: lote vago, sem benfeitorias",
-            fonte=FONTE_EVOLUTIVO,
+            fonte=normas.fonte("evolutivo"),
         )
         return "lote vago, sem benfeitorias"
     benf = _benfeitorias(caso)
@@ -346,7 +345,7 @@ def _evolutivo(caso: Caso, res: ResultadoCaso) -> str | None:
     trilha.regra(
         "EVOLUTIVO",
         "VI = (VT + CB) × FC",
-        fonte=FONTE_EVOLUTIVO,
+        fonte=normas.fonte("evolutivo"),
         vt=ev.valor_terreno,
         cb=ev.custo_benfeitorias,
         fc=ev.fator_comercializacao,
@@ -360,7 +359,7 @@ def _evolutivo(caso: Caso, res: ResultadoCaso) -> str | None:
         texto = "FC arbitrado em 1,00 (conta 1 ponto no item 3 do evolutivo)"
         if observado is not None:
             texto += f"; FC observado no mercado: {observado:.3f}".replace(".", ",")
-        trilha.aviso("FC_ARBITRADO", texto, fonte=FONTE_EVOLUTIVO, fc_observado=observado)
+        trilha.aviso("FC_ARBITRADO", texto, fonte=normas.fonte("evolutivo"), fc_observado=observado)
     return None
 
 

@@ -163,6 +163,7 @@ def registrar_avisos(h: AmostraHomogeneizada, metodo: str, trilha: Trilha) -> No
         trilha.aviso(
             "FATOR_NEUTRALIZADO",
             f"{metodo}: avaliando sem dado para {nomes}; fator aplicado como 1,00 em todas as amostras",
+            fonte=normas.fonte("dado_ausente"),
             metodo=metodo,
             origem="avaliando",
             fatores=list(h.neutralizados_avaliando),
@@ -171,6 +172,7 @@ def registrar_avisos(h: AmostraHomogeneizada, metodo: str, trilha: Trilha) -> No
         trilha.aviso(
             "FATOR_NEUTRALIZADO",
             f"Amostra {h.id}: fatores sem dado, aplicados como 1,00",
+            fonte=normas.fonte("dado_ausente"),
             metodo=metodo,
             amostra=h.id,
             fatores=list(h.neutralizados),

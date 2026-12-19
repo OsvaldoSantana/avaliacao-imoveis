@@ -10,12 +10,6 @@ from avaliacao.formato import brl, porcentagem
 from avaliacao.modelos import BaseMunicipal, Metodo
 from avaliacao.trilha import Trilha
 
-FONTE_CONCLUSAO = "NBR 14653-2:2011 — resultado da avaliação e arredondamento"
-FONTE_SEFAZ = (
-    "CTE-GO art. 77 e IN 1.571/2023-GSE — base do ITCD é o valor de mercado; confronto com a Sefaz-GO"
-)
-FONTE_PISO = "IN 1.571/2023-GSE: bases municipais (IPTU/ITBI) como referência mínima no arbitramento"
-
 
 @dataclass(frozen=True)
 class Conclusao:
@@ -73,7 +67,7 @@ def _escolher(c: Candidatos, metodo: Metodo | None, trilha: Trilha) -> tuple[Met
         "METODO_ESCOLHIDO_PELO_MOTOR",
         f"Comparativo indisponível ({c.motivo_sem_comparativo}); valor adotado pelo método evolutivo. "
         "Confirme no caso com 'metodo_adotado' ou complete as amostras",
-        fonte=FONTE_CONCLUSAO,
+        fonte=normas.fonte("conclusao"),
     )
     return Metodo.EVOLUTIVO, c.evolutivo
 
@@ -110,7 +104,7 @@ def concluir(
         "CONCLUSAO",
         f"Valor adotado pelo método {escolhido.value}: {brl(calculado)} arredondado a {brl(adotado)} "
         f"(passo {brl(passo)})",
-        fonte=FONTE_CONCLUSAO,
+        fonte=normas.fonte("conclusao"),
         valor_calculado=calculado,
         valor_adotado=adotado,
         passo=passo,
@@ -121,7 +115,7 @@ def concluir(
         trilha.regra(
             "CONFRONTO_SEFAZ",
             f"Confronto com o valor de referência da Sefaz-GO ({brl(valor_sefaz)}): {porcentagem(dif_sefaz)}",
-            fonte=FONTE_SEFAZ,
+            fonte=normas.fonte("sefaz"),
             valor_sefaz=valor_sefaz,
             diferenca=dif_sefaz,
         )
@@ -132,7 +126,7 @@ def concluir(
         trilha.aviso(
             "PISO_MUNICIPAL",
             f"Valor adotado ({brl(adotado)}) abaixo da maior base municipal informada ({brl(piso)})",
-            fonte=FONTE_PISO,
+            fonte=normas.fonte("piso"),
             valor_adotado=adotado,
             piso=piso,
         )

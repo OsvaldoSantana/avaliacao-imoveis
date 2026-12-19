@@ -39,13 +39,18 @@ class Trilha:
     eventos: list[Evento] = field(default_factory=list[Evento])
 
     def regra(self, codigo: str, descricao: str, fonte: str | None = None, **detalhes: Detalhe) -> None:
-        self.eventos.append(Evento("regra", codigo, descricao, fonte, dict(detalhes)))
+        self.eventos.append(
+            Evento("regra", codigo, descricao, fonte or normas.fonte("regra_do_projeto"), dict(detalhes))
+        )
 
     def aviso(self, codigo: str, descricao: str, fonte: str | None = None, **detalhes: Detalhe) -> None:
         """Avisos com o mesmo código e texto entram uma vez só (QA-018)."""
         if any(e.tipo == "aviso" and e.codigo == codigo and e.descricao == descricao for e in self.eventos):
             return
-        self.eventos.append(Evento("aviso", codigo, descricao, fonte, dict(detalhes)))
+        # sem fonte específica, o aviso é uma regra do projeto (ADR 0004): nenhum evento sai sem fonte
+        self.eventos.append(
+            Evento("aviso", codigo, descricao, fonte or normas.fonte("regra_do_projeto"), dict(detalhes))
+        )
 
     def codigos(self) -> list[str]:
         return [e.codigo for e in self.eventos]

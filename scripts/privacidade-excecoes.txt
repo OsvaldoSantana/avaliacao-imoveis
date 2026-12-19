@@ -1,0 +1,6 @@
+# Exceções da varredura de padrões (uma expressão regular por linha). Só o que é público por natureza.
+# Domínios de exemplo reservados (RFC 2606)
+@exemplo\.invalido$
+@example\.(com|org)$
+# CPF fictício usado pelo QA para provar que a mensagem de erro não ecoa a entrada
+^123\.456\.789-00$

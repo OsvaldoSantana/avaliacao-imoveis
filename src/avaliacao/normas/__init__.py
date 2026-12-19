@@ -10,7 +10,7 @@ from typing import Literal
 import yaml
 from pydantic import BaseModel, ConfigDict
 
-ARQUIVOS = ("nbr14653_2_2011.yaml", "tabelas_classicas.yaml", "premissas_padrao.yaml")
+ARQUIVOS = ("nbr14653_2_2011.yaml", "tabelas_classicas.yaml", "premissas_padrao.yaml", "fontes.yaml")
 
 Grau = Literal["III", "II", "I"]
 
@@ -153,6 +153,21 @@ def tabelas() -> TabelasClassicas:
 @cache
 def premissas_padrao() -> PremissasPadrao:
     return PremissasPadrao.model_validate(yaml.safe_load(_texto("premissas_padrao.yaml")))
+
+
+class Fontes(_Base):
+    fonte: str
+    fontes: dict[str, str]
+
+
+@cache
+def fontes() -> Fontes:
+    return Fontes.model_validate(yaml.safe_load(_texto("fontes.yaml")))
+
+
+def fonte(chave: str) -> str:
+    """Texto da fonte normativa ou da regra do projeto, lido de fontes.yaml."""
+    return fontes().fontes[chave]
 
 
 @cache

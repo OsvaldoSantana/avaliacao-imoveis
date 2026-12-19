@@ -18,9 +18,9 @@ _DESVIO_DESPREZIVEL = 1e-9
 def critico_chauvenet(n: int) -> float | None:
     """Valor crítico de d/s. Tabela clássica até 30 dados; acima, z = Φ⁻¹(1 − 1/(4n)).
     Menos de 3 dados: não se aplica."""
-    if n < 3:
-        return None
     tabela = normas.tabelas().chauvenet.criticos
+    if n < min(tabela):
+        return None
     if n in tabela:
         return tabela[n]
     if n > max(tabela):
