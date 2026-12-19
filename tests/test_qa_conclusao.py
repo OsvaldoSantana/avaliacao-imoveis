@@ -180,11 +180,19 @@ def test_lote_vago_nao_quebra_e_registra_o_evolutivo() -> None:
 
 
 @settings(max_examples=200)
-@given(st.floats(min_value=1_000, max_value=1e9, allow_nan=False, allow_infinity=False))
+@given(st.floats(min_value=50_000, max_value=1e9, allow_nan=False, allow_infinity=False))
 def test_valor_adotado_e_multiplo_de_mil_e_dista_no_maximo_500(valor: float) -> None:
+    """A partir de R$ 50.000, R$ 500 é no máximo 1%: o passo de R$ 1.000 vale sempre (ADR 0004, regra 2)."""
     adotado = arredondar(valor)
     assert adotado % 1000 == 0
     assert abs(adotado - valor) <= 500
+
+
+@settings(max_examples=200)
+@given(st.floats(min_value=1, max_value=1e9, allow_nan=False, allow_infinity=False))
+def test_arredondamento_nunca_passa_de_1_porcento(valor: float) -> None:
+    """Abaixo de R$ 50.000 o passo diminui para respeitar o limite de 1% (ADR 0004, regra 2)."""
+    assert abs(arredondar(valor) - valor) <= 0.01 * valor + 1e-9
 
 
 @settings(max_examples=60, deadline=None)

@@ -18,7 +18,7 @@ PADROES: dict[str, re.Pattern[str]] = {
     "cpf": re.compile(r"(?<!\d)\d{3}\.\d{3}\.\d{3}-\d{2}(?!\d)"),
     "cnpj": re.compile(r"(?<!\d)\d{2}\.\d{3}\.\d{3}/\d{4}-\d{2}(?!\d)"),
     "email": re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}"),
-    # celular com DDD e hífen: (62) 99999-9999, 62 99999-9999, 62-99999-9999
+    # celular com DDD e hífen, com ou sem parênteses no DDD e com espaço ou hífen depois dele
     "telefone": re.compile(r"(?<![\d.,])\(?\d{2}\)?[\s-]?9\d{4}-\d{4}(?!\d)"),
 }
 
@@ -35,7 +35,8 @@ def _git(raiz: Path, *args: str) -> str:
 
 
 def arquivos_versionados(raiz: Path) -> list[str]:
-    return [f for f in _git(raiz, "ls-files").splitlines() if f]
+    """Rastreados e novos fora do .gitignore: pega o problema antes do commit."""
+    return [f for f in _git(raiz, "ls-files", "--cached", "--others", "--exclude-standard").splitlines() if f]
 
 
 def ler_excecoes(arquivo: Path) -> list[re.Pattern[str]]:
@@ -68,7 +69,7 @@ def variantes(termo: str) -> set[str]:
     if "," in t:
         limpo = t.replace(".", "").replace(",", ".")  # 1.234,56
     elif re.fullmatch(r"\d{1,3}(\.\d{3})+", t):
-        return {t, t.replace(".", "")}  # 16.937 é milhar, não decimal
+        return {t, t.replace(".", "")}  # ponto seguido de 3 dígitos é separador de milhar, não decimal
     else:
         limpo = t
     try:

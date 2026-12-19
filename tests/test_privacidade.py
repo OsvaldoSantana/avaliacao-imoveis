@@ -6,6 +6,7 @@ from pathlib import Path
 import pytest
 
 from avaliacao.privacidade import (
+    arquivos_versionados,
     ler_excecoes,
     ler_termos,
     variantes,
@@ -29,7 +30,7 @@ def test_termos_de_clientes_fora_dos_arquivos_versionados() -> None:
         pytest.skip("casos/reais/termos-proibidos.txt ausente nesta máquina")
     termos = [v for t in ler_termos(TERMOS) for v in variantes(t)]
     achados: list[str] = []
-    saida = subprocess.run(["git", "ls-files"], cwd=RAIZ, capture_output=True, text=True, check=True).stdout
+    saida = "\n".join(arquivos_versionados(RAIZ))
     for caminho in saida.splitlines():
         try:
             texto = (RAIZ / caminho).read_text(encoding="utf-8").lower()
