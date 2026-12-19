@@ -1,0 +1,7 @@
+# Série SINTÉTICA do CUB-GO, só para testes (S2-02, critério 6). Não são valores do Sinduscon-GO.
+fonte: "Série sintética de teste (valores fictícios)"
+conferido: false
+competencias:
+  "2026-09": {B: 2250.0, N: 2780.0, A: 3450.0}
+  "2026-10": {B: 2280.0, N: 2795.0, A: 3480.0}
+  "2026-11": {B: 2300.0, N: 2807.15, A: 3500.0}

@@ -27,3 +27,7 @@ importacao:
   razao_minima_mediana: 0.50
   razao_maxima_mediana: 2.00
   amostras_para_mediana: 3
+# CUB (S2-02): a competência deve ser a da data de referência ou a última publicada antes dela.
+cub:
+  fonte: "Regra do projeto: CUB da competência da data de referência ou da última publicada; defasagem maior que o limite gera aviso"
+  defasagem_maxima_meses: 2

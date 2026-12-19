@@ -37,7 +37,7 @@ até 04/01/2027, sem mexer no ponto de decisão de 07/01.
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | S2-00 | — | Revisão de `d747202..6847dd8` e nova rodada do QA (agentes, fora das 25 h) | 0 | | — | aberto | — |
 | S2-01 | B-013 | Geometria do lote e fatores de forma, profundidade e frentes múltiplas | 5 | 2 | D-01 para o piloto | feito (sintético; piloto espera D-01) | ver log `Refs: S2-01` |
-| S2-02 | B-014 | CUB-GO datado por competência | 2 | | D-05 para valores oficiais | aberto | — |
+| S2-02 | B-014 | CUB-GO datado por competência | 2 | 1 | D-05 para valores oficiais | feito (série vazia até D-05) | ver log `Refs: S2-02` |
 | S2-03 | B-015 | `avaliacao importar`: CSV de captura para o caso, com regras de qualidade | 2 | 1,5 | — | feito | ver log `Refs: S2-03` |
 | S2-04 | B-016 | `avaliacao memoria`: memória em Excel com fórmulas vivas, conferida no LibreOffice | 6 | | S2-01 (para a aba de geometria) | aberto | — |
 | S2-05 | B-017 | Protótipo no repositório: abre sem servidor, estados de erro, números do motor | 1,5 | | D-12 | aberto | — |

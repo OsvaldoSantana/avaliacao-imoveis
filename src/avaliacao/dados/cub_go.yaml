@@ -1,0 +1,7 @@
+# Série do CUB-GO (R$/m²) por competência e padrão residencial unifamiliar (R1-B, R1-N, R1-A). S2-02.
+# Valores oficiais só entram depois de conferidos no boletim do Sinduscon-GO (tarefa D-05), com conferido: true.
+# Até lá a série fica vazia: um caso que só informa a competência é recusado, e o caso com valores escritos à mão
+# (formato do S1) segue válido com o aviso CUB_INFORMADO_NO_CASO.
+fonte: "Sinduscon-GO, boletim mensal do CUB/m² (ABNT NBR 12721), padrões R1-B, R1-N e R1-A"
+conferido: false
+competencias: {}

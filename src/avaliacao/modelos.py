@@ -2,13 +2,22 @@
 
 from __future__ import annotations
 
+import re
 from datetime import date
 from enum import StrEnum
-from typing import Annotated
+from typing import Annotated, Any
 
-from pydantic import BaseModel, ConfigDict, Field, PositiveFloat, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    PositiveFloat,
+    ValidationInfo,
+    field_validator,
+    model_validator,
+)
 
-from avaliacao import normas
+from avaliacao import dados, normas
 
 
 class _Modelo(BaseModel):
@@ -93,12 +102,80 @@ class Premissas(_Modelo):
         return self
 
 
-class CUB(_Modelo):
-    """Custo Unitário Básico (R$/m²) do mês de referência, por padrão."""
+_MESES = ("jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez")
 
+
+def normalizar_competencia(texto: str) -> str:
+    """Competência em AAAA-MM. Aceita também mmm/AAAA (nov/2026), o formato do S1."""
+    t = texto.strip().lower()
+    if dados.COMPETENCIA.fullmatch(t):
+        return t
+    m = re.fullmatch(r"([a-zç]{3})/(\d{4})", t)
+    if m and m.group(1) in _MESES:
+        return f"{m.group(2)}-{_MESES.index(m.group(1)) + 1:02d}"
+    raise ValueError("competência fora do formato: use AAAA-MM (ou mmm/AAAA)")
+
+
+def meses(competencia: str) -> int | None:
+    """Mês absoluto (ano × 12 + mês) de uma competência AAAA-MM; None fora do formato (caso do S1)."""
+    if not dados.COMPETENCIA.fullmatch(competencia):
+        return None
+    ano, mes = competencia.split("-")
+    return int(ano) * 12 + int(mes)
+
+
+class CUB(_Modelo):
+    """Custo Unitário Básico (R$/m²) por padrão (S2-02).
+
+    Só com `competencia`, os valores e a fonte vêm da série versionada (src/avaliacao/dados/cub_go.yaml).
+    Com `valores` escritos no caso (formato do S1), eles valem e o motor avisa `CUB_INFORMADO_NO_CASO`.
+    """
+
+    valores: dict[Padrao, PositiveFloat] = Field(default_factory=dict[Padrao, PositiveFloat])
+    fonte: Annotated[str, Field(min_length=1)]
     competencia: str
-    fonte: str
-    valores: dict[Padrao, PositiveFloat]
+
+    @model_validator(mode="before")
+    @classmethod
+    def _da_serie(cls, data: object) -> object:
+        if not isinstance(data, dict):
+            return data
+        d: dict[str, Any] = dict(data)  # pyright: ignore[reportUnknownArgumentType]
+        if "valores" in d:
+            return d
+        serie = dados.serie_cub()
+        d.setdefault("fonte", serie.fonte)
+        comp = d.get("competencia")
+        try:
+            chave = normalizar_competencia(comp) if isinstance(comp, str) else None
+        except ValueError:
+            chave = None
+        if chave in serie.competencias:
+            d["valores"] = serie.competencias[chave]
+        return d
+
+    @field_validator("competencia")
+    @classmethod
+    def _competencia(cls, v: str, info: ValidationInfo) -> str:
+        com_valores = bool(info.data.get("valores"))
+        try:
+            comp = normalizar_competencia(v)
+        except ValueError:
+            if com_valores:
+                return v  # formato livre do S1: vale com os valores escritos no caso, e o motor avisa
+            raise
+        if "valores" in info.data and not com_valores:
+            disponiveis = ", ".join(sorted(dados.serie_cub().competencias)) or "nenhuma (série ainda vazia)"
+            raise ValueError(
+                f"competência {comp} fora da série do CUB-GO e sem valores no caso; "
+                f"disponíveis: {disponiveis}"
+            )
+        return comp
+
+    def da_serie(self) -> bool:
+        """Valores iguais aos da série versionada para a competência (vieram dela ou conferem com ela)."""
+        serie = dados.serie_cub().competencias.get(self.competencia)
+        return serie is not None and {p.value: v for p, v in self.valores.items()} == serie
 
 
 Texto = Annotated[str, Field(min_length=1)]
@@ -251,6 +328,17 @@ class Caso(_Modelo):
             repetidos = sorted({i for i in ids if ids.count(i) > 1})
             if repetidos:
                 raise ValueError(f"ids de amostra repetidos ({nome}): {repetidos}")
+        return self
+
+    @model_validator(mode="after")
+    def _cub_nao_posterior(self) -> Caso:
+        ref = self.data_referencia
+        mes = meses(self.cub.competencia) if self.cub is not None else None
+        if self.cub is not None and mes is not None and mes > ref.year * 12 + ref.month:
+            raise ValueError(
+                f"cub.competencia {self.cub.competencia} posterior à data de referência ({ref.isoformat()}): "
+                "o custo de reedição é o da data da avaliação"
+            )
         return self
 
     @model_validator(mode="after")

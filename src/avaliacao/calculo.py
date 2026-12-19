@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from avaliacao import enquadramento, normas
+from avaliacao import dados, enquadramento, normas
 from avaliacao.conclusao import Candidatos, Conclusao, concluir
 from avaliacao.depreciacao import ross_heidecke
 from avaliacao.enquadramento import Fundamentacao
@@ -26,7 +26,7 @@ from avaliacao.fatores import (
 from avaliacao.formato import numero
 from avaliacao.geometria import calcular as calcular_geometria
 from avaliacao.geometria import registrar as registrar_geometria
-from avaliacao.modelos import Avaliando, Benfeitoria, Caso, PontuacaoInformada, Premissas
+from avaliacao.modelos import Avaliando, Benfeitoria, Caso, PontuacaoInformada, Premissas, meses
 from avaliacao.normas import Grau
 from avaliacao.trilha import Trilha, hash_entradas
 
@@ -201,11 +201,59 @@ def _avisar_padroes_do_avaliando(av: Avaliando, trilha: Trilha) -> None:
             )
 
 
+def _registrar_cub(caso: Caso, trilha: Trilha) -> None:
+    """De onde veio o CUB e se a competência está defasada em relação à data de referência (S2-02)."""
+    cub = caso.cub
+    if cub is None:
+        return
+    ordem = sorted(cub.valores.items(), key=lambda i: dados.PADROES.index(i[0].value))
+    valores = {p.value: v for p, v in ordem}
+    texto = ", ".join(f"R1-{p} {numero(v)}" for p, v in valores.items())
+    serie = dados.serie_cub()
+    if cub.da_serie():
+        trilha.regra(
+            "CUB",
+            f"CUB-GO {cub.competencia} da série versionada: {texto} R$/m²",
+            fonte=f"{serie.fonte} — {normas.fonte('cub')}",
+            competencia=cub.competencia,
+            valores=valores,
+            conferido=serie.conferido,
+            hash_serie=serie.hash,
+        )
+    else:
+        na_serie = cub.competencia in serie.competencias
+        trilha.aviso(
+            "CUB_INFORMADO_NO_CASO",
+            f"CUB {cub.competencia} escrito no caso ({texto} R$/m²)"
+            + ("; difere da série versionada" if na_serie else "; competência fora da série versionada")
+            + ": conferir no boletim do Sinduscon-GO",
+            fonte=normas.fonte("cub"),
+            competencia=cub.competencia,
+            valores=valores,
+            fonte_do_caso=cub.fonte,
+        )
+    mes = meses(cub.competencia)
+    regra = normas.premissas_padrao().cub
+    if mes is None:
+        return
+    ref = caso.data_referencia
+    defasagem = ref.year * 12 + ref.month - mes
+    if defasagem > regra.defasagem_maxima_meses:
+        trilha.aviso(
+            "CUB_DEFASADO",
+            f"CUB de {cub.competencia}, {defasagem} meses antes da data de referência "
+            f"(limite {regra.defasagem_maxima_meses}): usar a competência mais próxima",
+            fonte=regra.fonte,
+            defasagem_meses=defasagem,
+        )
+
+
 def avaliar(caso: Caso) -> ResultadoCaso:
     trilha = Trilha()
     av, p = caso.avaliando, caso.premissas
     res = ResultadoCaso(hash_entradas(caso, _presumidos(caso)), trilha=trilha)
     _avisar_premissas(caso, trilha)
+    _registrar_cub(caso, trilha)
     if not caso.amostras_terreno and not caso.amostras_imovel:
         trilha.aviso("INSUFICIENTE", "Caso insuficiente: nenhuma amostra de mercado informada")
         return res

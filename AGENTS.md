@@ -70,6 +70,7 @@ uv run avaliacao importar casos/exemplos/captura-modelo.csv --caso casos/exemplo
 ## Mapa do código
 
 - `src/avaliacao/modelos.py` — entradas do caso (pydantic), validação na borda.
+- `src/avaliacao/dados/` — séries publicadas mês a mês (CUB-GO por competência), com hash na trilha.
 - `src/avaliacao/normas/` — tabelas, limites e fontes (`fontes.yaml`) em YAML, carregados por `normas/__init__.py`.
 - `src/avaliacao/depreciacao.py` — Ross-Heidecke.
 - `src/avaliacao/fatores.py` — homogeneização por fatores.

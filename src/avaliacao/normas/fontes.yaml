@@ -10,3 +10,4 @@ fontes:
   regra_do_projeto: "Regra do projeto registrada em docs/adr/0004-regras-de-calculo-do-projeto.md"
   dado_ausente: "NBR 14653-2:2011 — fatores sem dado são declarados no laudo; regra do projeto (ADR 0004)"
   qualidade_coleta: "Regras de qualidade da coleta (docs/coleta/formato-captura.md e premissas_padrao.yaml)"
+  cub: "Série do CUB-GO versionada em src/avaliacao/dados/cub_go.yaml (Sinduscon-GO, ABNT NBR 12721)"

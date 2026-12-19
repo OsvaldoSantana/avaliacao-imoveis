@@ -143,6 +143,11 @@ class ImportacaoPadrao(_Base):
         return self
 
 
+class CubPadrao(_Base):
+    fonte: str
+    defasagem_maxima_meses: Annotated[int, Field(ge=0)]
+
+
 class PremissasPadrao(_Base):
     fonte: str
     bdi: float
@@ -156,6 +161,7 @@ class PremissasPadrao(_Base):
     limite_divergencia_metodos: float
     arredondamento_valor: float
     importacao: ImportacaoPadrao
+    cub: CubPadrao
 
 
 def _texto(nome: str) -> str:
