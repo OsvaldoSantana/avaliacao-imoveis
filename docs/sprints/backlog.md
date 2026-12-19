@@ -59,6 +59,9 @@ não consomem as 25 h e estão listadas à parte, no fim deste arquivo e em cada
 | B-037 | Coleta: tratar a resposta da LAI (mapear campos recebidos para o formato de amostra) ou redigir recurso. Pedido enviado em 19/12/2026; resposta até 08/01/2027, prorrogável até 18/01/2027 | Coleta | 1 | B-012, D-11 | S5 | aberto |
 | B-038 | Fixture de referência com todas as linhas da tabela do S1 e os fatores das 12 amostras; origem reproduzível (REV-021); cobertura ≥ 90% por módulo | RF03, RF07 | 1,5 | B-011, planilha do kit local | S2 | no sprint |
 | B-039 | Pendências da revisão do S1: privacidade no histórico e no CI (REV-020), números e fontes só no YAML (REV-022, REV-011), ADR 0004 das regras de cálculo (REV-008, REV-023), tracebacks sem variáveis locais e tolerância nos limites de enquadramento | RNF auditável, LGPD | 2 | — | S2 | no sprint |
+| B-041 | Padrões de privacidade mais largos: CPF e CNPJ sem pontuação (com dígito verificador), celular sem hífen, telefone fixo e "matrícula" seguida de número (REV-033) | LGPD | 1 | — | S3 | aberto |
+| B-042 | Fonte explícita por código de evento da trilha, cruzada com a ADR 0004 por teste; INSUFICIENTE cita amostras_minimas (REV-034) | RNF auditável | 1 | — | S3 | aberto |
+| B-043 | Versão fixa do LibreOffice no CI e `--sobrescrever` em `calcular` e `memoria` (REV-039) | RNF reprodutível | 0,5 | — | S3 | aberto |
 | B-040 | Enquadramento do evolutivo (tabelas da NBR para o evolutivo), com o FC arbitrado contando no item correspondente (resto de S1-08.4) | RF06, RF07 | 2 | B-020 | S6 ou F2 (ver gatilho) | aberto |
 
 Total planejado: 125 h (S1 25 · S2 25 · S3 25 · S4 25 · S5 25). Backlog da fase: 127 h; B-040 (2 h) fica sem
