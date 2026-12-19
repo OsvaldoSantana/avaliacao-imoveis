@@ -3,10 +3,10 @@
 - Canal: e-SIC da Prefeitura de Goiânia (página do Serviço de Informação ao Cidadão → "Solicitar Informação").
   Alternativa presencial: SIC, Av. do Cerrado, 999, Bloco C, 1º andar, Park Lozandes, (62) 3524-4072, 8h às 17h.
 - Prazo de resposta: 20 dias, prorrogáveis por mais 10 com justificativa (Lei Municipal 9.262/2013). Recurso em 10 dias.
-- Protocolo: **nº 2026129821879019**, enviado em 19/12/2026 pelo e-SIC, com aprovação do dono.
-  Identificação: registro profissional (CREA-GO). Notificações por e-mail ativadas.
+- Enviado em 19/12/2026 pelo e-SIC, com aprovação do dono. Número do protocolo e identificação usada ficam em
+  `casos/reais/protocolos.md` (fora do Git). Notificações por e-mail ativadas.
 - Prazo: resposta até 08/01/2027; com prorrogação, até 18/01/2027. Sem resposta, recurso em 10 dias.
-- Acompanhar: e-SIC da Prefeitura de Goiânia → "Acompanhar Solicitação" com o número do protocolo.
+- Acompanhar: e-SIC da Prefeitura de Goiânia → "Acompanhar Solicitação".
 
 ## Texto
 
