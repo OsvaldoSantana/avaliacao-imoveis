@@ -1,5 +1,6 @@
 """Nenhum dado pessoal nos arquivos versionados nem no histórico (AGENTS.md, regra 3; S1-10.4, S2-10.1)."""
 
+import re
 import subprocess
 from pathlib import Path
 
@@ -82,3 +83,32 @@ def test_padroes_acham_dados_e_respeitam_excecoes(tmp_path: Path) -> None:
     excecoes = ler_excecoes(EXCECOES)
     tipos = sorted(a.tipo for a in varrer_padroes(repo, excecoes))
     assert tipos == ["cnpj", "cpf", "email", "telefone"]
+
+
+# REV-025: o módulo tem de ficar acima de 90% sem casos/reais/ (no CI ele não existe).
+
+
+def test_ler_termos_e_excecoes_ignoram_comentarios_e_linhas_vazias(tmp_path: Path) -> None:
+    termos = tmp_path / "termos.txt"
+    termos.write_text("# comentário\n\n  Termo Um  \n777,00\n", encoding="utf-8")
+    assert ler_termos(termos) == ["Termo Um", "777,00"]
+    excecoes = tmp_path / "excecoes.txt"
+    excecoes.write_text("# comentário\n\n@exemplo\\.invalido$\n", encoding="utf-8")
+    assert [p.pattern for p in ler_excecoes(excecoes)] == [r"@exemplo\.invalido$"]
+    assert ler_excecoes(tmp_path / "nao-existe.txt") == []
+
+
+@pytest.mark.parametrize(
+    ("termo", "esperado"),
+    [("1.234,56", {"1.234,56", "1234.56", "1234,56"}), ("12,50", {"12.5", "12,5"}), ("1.2.3", {"1.2.3"})],
+)
+def test_variantes_de_decimais(termo: str, esperado: set[str]) -> None:
+    assert esperado <= variantes(termo)
+
+
+def test_varredura_ignora_binario_e_respeita_excecao(tmp_path: Path) -> None:
+    repo = _repo(tmp_path)
+    (repo / "bin.dat").write_bytes(b"\xff\xfe\x00")
+    (repo / "contato.md").write_text("fale com alguem@exemplo.invalido\n", encoding="utf-8")
+    assert varrer_padroes(repo, [re.compile(r"@exemplo\.invalido$")]) == []
+    assert [a.tipo for a in varrer_padroes(repo, [])] == ["email"]
