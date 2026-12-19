@@ -101,6 +101,13 @@ class NBR14653_2(_Base):  # noqa: N801 - nome da norma
     arredondamento: Arredondamento
     campo_arbitrio: CampoArbitrio
 
+    @model_validator(mode="after")
+    def _minimo_unico(self) -> NBR14653_2:
+        """O mínimo de dados aparece duas vezes no YAML; os dois têm de andar juntos (REV-035)."""
+        if self.amostras_minimas.minimo != self.fatores.quantidade_minima.grau_1:
+            raise ValueError("amostras_minimas.minimo precisa ser igual a fatores.quantidade_minima.grau_1")
+        return self
+
 
 class EstadoHeidecke(_Base):
     percentual: float

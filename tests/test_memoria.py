@@ -236,3 +236,26 @@ def test_xlsx_gerado_fica_fora_do_git() -> None:
         ["git", "check-ignore", "-q", "qualquer/memoria.xlsx"], cwd=RAIZ, check=False, capture_output=True
     )
     assert saida.returncode == 0
+
+
+@pytest.mark.skipif(
+    SOFFICE is None and not NO_CI, reason="LibreOffice (soffice) não instalado; no CI ele é exigido"
+)
+def test_arredondamento_com_passo_que_nao_e_potencia_de_10(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """REV-037: passo de R$ 500 nas premissas; a memória não pode arredondar a R$ 1.000."""
+    original = normas.premissas_padrao()
+    monkeypatch.setattr(
+        normas, "premissas_padrao", lambda: original.model_copy(update={"arredondamento_valor": 500.0})
+    )
+    caso = _caso("sintetico-01")
+    res = avaliar(caso)
+    assert res.conclusao is not None
+    wb, mapa = gerar(caso, res)
+    origem = tmp_path / "memoria.xlsx"
+    wb.save(origem)
+    lido = load_workbook(_recalcular(origem, tmp_path), data_only=True)
+    aba, cel = mapa["conclusao.valor_adotado"]
+    assert lido[aba][cel].value == pytest.approx(res.conclusao.valor_adotado, abs=1e-6)
+    assert res.conclusao.valor_adotado % 500 == 0

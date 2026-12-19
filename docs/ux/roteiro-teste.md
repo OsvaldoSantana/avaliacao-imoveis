@@ -114,6 +114,7 @@ fazer?"
 
 ## Registro
 
-Respostas em `docs/ux/sus-respostas-modelo.csv` (modelo): uma linha por participante e tarefa, com `q1` a `q10`
-repetidos na linha de cada tarefa ou preenchidos só na última. Participantes só por código. A síntese (nota SUS
+Respostas em `docs/ux/sus-respostas-modelo.csv` (modelo): uma linha por participante e tarefa (T1 a T5), com
+`sucesso` e `tempo_s` e `q1` a `q10` vazios, e uma linha a mais por participante com `tarefa = SUS`, só com
+`q1` a `q10`. Assim cada participante entra uma vez na média do SUS. Participantes só por código. A síntese (nota SUS
 média, taxa de sucesso por tarefa, problemas por gravidade) vai para `docs/ux/resultado-teste.md`.

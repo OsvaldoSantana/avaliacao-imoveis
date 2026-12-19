@@ -11,7 +11,6 @@ recalculada no LibreOffice com o motor.
 from __future__ import annotations
 
 import json
-import math
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
@@ -837,18 +836,29 @@ def _aba_enquadramento(
 
 
 def _arredondar(v: str, nm: _Normas) -> tuple[str, str]:
-    """Meio para cima ao passo das premissas, reduzindo o passo até ficar no limite (como conclusao.py)."""
-    passos: list[int] = []
+    """Meio para cima ao passo das premissas, dividindo o passo por 10 até ficar no limite (conclusao.py).
+
+    O passo vem da aba Normas (REV-037: um passo de 500 não vira 1.000), e valor zero não divide por zero.
+    """
+    divisores: list[int] = []
     passo = normas.premissas_padrao().arredondamento_valor
+    k = 0
     while passo >= 1:
-        passos.append(-round(math.log10(passo)))
+        divisores.append(k)
         passo /= 10
-    final = 2  # centavos
-    valor, usado = f"ROUND({v},{final})", f"10^{-final}"
-    for d in reversed(passos):
-        cond = f"ABS(ROUND({v},{d})-{v})/ABS({v})<={nm['arred_lim']}"
-        valor = f"IF({cond},ROUND({v},{d}),{valor})"
-        usado = f"IF({cond},10^{-d},{usado})"
+        k += 1
+    base = nm["arred_passo"]
+
+    def em(p: str) -> str:
+        return f"ROUND({v}/{p},0)*{p}"
+
+    centavo = "10^-2"
+    valor, usado = em(centavo), centavo
+    for k in reversed(divisores):
+        p = f"({base}/10^{k})"
+        cond = f"OR({v}=0,ABS({em(p)}-{v})/ABS({v})<={nm['arred_lim']})"
+        valor = f"IF({cond},{em(p)},{valor})"
+        usado = f"IF({cond},{p},{usado})"
     return f"={valor}", f"={usado}"
 
 

@@ -196,6 +196,12 @@ def _cabecalho(campos: list[str]) -> list[str]:
         raise ColunaProibidaError(
             "o separador de colunas do CSV é ';' (ponto e vírgula), não vírgula nem tabulação"
         )
+    if not set(OBRIGATORIAS) & set(nomes):
+        # REV-036: sem nenhuma coluna conhecida, a primeira linha é de dados; não repetir o conteúdo dela
+        raise ColunaProibidaError(
+            "cabeçalho ausente ou irreconhecível: a primeira linha precisa ter os nomes das colunas "
+            "(id;tipo;fonte;…), como em casos/exemplos/captura-modelo.csv"
+        )
     contato = [n for n in nomes if n in CONTATO]
     if contato:
         raise ColunaProibidaError(

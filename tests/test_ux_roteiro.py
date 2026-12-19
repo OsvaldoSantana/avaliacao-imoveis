@@ -31,3 +31,15 @@ def test_csv_modelo_tem_o_cabecalho_e_so_codigos() -> None:
     q = ";".join(f"q{i}" for i in range(1, 11))
     assert linhas[0] == f"participante;tarefa;sucesso;tempo_s;{q}"
     assert all(re.match(r"P\d+;", linha) for linha in linhas[1:])
+
+
+def test_sus_so_na_linha_da_tarefa_sus() -> None:
+    """REV-038: q1 a q10 só na linha tarefa = SUS, para cada participante pesar uma vez na média."""
+    linhas = [
+        ln.split(";")
+        for ln in (RAIZ / "docs/ux/sus-respostas-modelo.csv").read_text("utf-8").splitlines()[1:]
+    ]
+    for c in linhas:
+        respostas = [x for x in c[4:] if x]
+        assert (len(respostas) == 10) is (c[1] == "SUS")
+        assert not respostas or c[1] == "SUS"

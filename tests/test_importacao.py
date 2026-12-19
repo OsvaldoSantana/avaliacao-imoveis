@@ -283,3 +283,12 @@ def test_csv_que_nao_e_utf8_da_codigo_2(tmp_path: Path) -> None:
         app, ["importar", str(csv), "--caso", str(BASE), "--saida", str(tmp_path / "c.json")]
     )
     assert r.exit_code == 2
+
+
+def test_csv_sem_cabecalho_nao_repete_o_conteudo_da_primeira_linha() -> None:
+    """REV-036: a mensagem não pode trazer endereço, URL ou telefone digitados na primeira linha."""
+    linha = _terreno("T1", "100000", endereco="Rua Sigilosa Xyz")
+    with pytest.raises(ColunaProibidaError) as erro:
+        importar(linha + "\n" + linha.replace("T1", "T2") + "\n", _base())
+    assert "cabeçalho ausente" in str(erro.value)
+    assert "sigilosa" not in str(erro.value).lower()
