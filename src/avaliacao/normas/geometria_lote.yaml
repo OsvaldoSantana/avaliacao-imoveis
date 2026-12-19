@@ -1,0 +1,25 @@
+# Geometria do lote do avaliando (S2-01): testada e profundidade equivalentes, fator de profundidade,
+# esquina ou frentes múltiplas e fator de forma. Só entra no cálculo quando o caso informa avaliando.geometria.
+# conferido: false = fonte secundária ou regra do projeto; conferir antes de usar em laudo (B-020).
+
+equivalencia:
+  fonte: "Regra do projeto (ADR 0004): testada equivalente = soma dos segmentos da frente principal; profundidade equivalente = área do terreno / testada equivalente, como na Norma de Avaliação de Imóveis Urbanos do IBAPE-SP (2011)"
+  conferido: false
+  testada: soma_segmentos_frente_principal
+
+profundidade:
+  fonte: "Norma de Avaliação de Imóveis Urbanos do IBAPE-SP (2011), zona residencial horizontal: Pmi 25 m, Pma 40 m, expoente 0,5. Parâmetros de São Paulo, não de Goiânia: justificar no laudo ou trocar por estudo local"
+  conferido: false
+  minima: 25.0
+  maxima: 40.0
+  expoente: 0.5
+
+frentes:
+  fonte: "Norma de Avaliação de Imóveis Urbanos do IBAPE-SP (2011): esquina e frentes múltiplas formam um só fator e não se acumulam; usa o coeficiente_esquina das premissas"
+  conferido: false
+  regra: um_so_fator
+
+forma:
+  fonte: "Sem coeficiente com fonte para lote irregular em Goiânia; até haver estudo, o fator de forma não é aplicado (1,00) e o laudo declara isso"
+  conferido: false
+  coeficientes: {}

@@ -73,6 +73,7 @@ uv run avaliacao importar casos/exemplos/captura-modelo.csv --caso casos/exemplo
 - `src/avaliacao/normas/` — tabelas, limites e fontes (`fontes.yaml`) em YAML, carregados por `normas/__init__.py`.
 - `src/avaliacao/depreciacao.py` — Ross-Heidecke.
 - `src/avaliacao/fatores.py` — homogeneização por fatores.
+- `src/avaliacao/geometria.py` — lote por frentes: testada e profundidade equivalentes, frentes múltiplas, forma.
 - `src/avaliacao/estatistica.py` — Chauvenet, intervalo de confiança (t de Student), campo de arbítrio.
 - `src/avaliacao/enquadramento.py` — graus de fundamentação e de precisão.
 - `src/avaliacao/evolutivo.py` — VI = (VT + CB) × FC.

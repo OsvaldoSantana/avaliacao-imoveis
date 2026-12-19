@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from avaliacao import normas
 from avaliacao.depreciacao import ross_heidecke
 from avaliacao.formato import numero
+from avaliacao.geometria import GeometriaCalculada, coef_profundidade
 from avaliacao.modelos import CUB, AmostraImovel, AmostraTerreno, Avaliando, Natureza, Premissas
 from avaliacao.trilha import Trilha
 
@@ -67,12 +68,16 @@ def _comuns(  # noqa: PLR0917 - função interna dos dois homogeneizadores
     neutros: list[str],
     neutros_av: list[str],
     p: Premissas,
+    esquina_av: bool | None = None,
 ) -> None:
+    """`esquina_av` vem da geometria quando houver: esquina e frentes múltiplas são um fator só."""
     if amostra.esquina is None:
         neutros.append("esquina")
         fatores["esquina"] = 1.0
     else:
-        fatores["esquina"] = fator_esquina(amostra.esquina, av.esquina, p)
+        fatores["esquina"] = fator_esquina(
+            amostra.esquina, av.esquina if esquina_av is None else esquina_av, p
+        )
     if av.indice_local is None:
         neutros_av.append("localizacao")
         fatores["localizacao"] = 1.0
@@ -83,25 +88,37 @@ def _comuns(  # noqa: PLR0917 - função interna dos dois homogeneizadores
         fatores["localizacao"] = av.indice_local / amostra.indice_local
 
 
-def homogeneizar_terreno(a: AmostraTerreno, av: Avaliando, p: Premissas) -> AmostraHomogeneizada:
+def homogeneizar_terreno(
+    a: AmostraTerreno, av: Avaliando, p: Premissas, geo: GeometriaCalculada | None = None
+) -> AmostraHomogeneizada:
+    """Com `geo` (lote descrito por frentes), entram a testada equivalente e o fator de profundidade."""
     f: dict[str, float] = {}
     neutros: list[str] = []
     neutros_av: list[str] = []
     f["area"] = fator_area(a.area, av.area_terreno, p)
-    if av.testada is None:
+    testada_av = geo.testada if geo is not None else av.testada
+    if testada_av is None:
         neutros_av.append("testada")
         f["testada"] = 1.0
     elif a.testada is None:
         neutros.append("testada")
         f["testada"] = 1.0
     else:
-        f["testada"] = (av.testada / a.testada) ** p.expoente_testada
+        f["testada"] = (testada_av / a.testada) ** p.expoente_testada
+    if geo is not None:
+        if a.testada is None:
+            neutros.append("profundidade")
+            f["profundidade"] = 1.0
+        else:
+            f["profundidade"] = geo.coef_profundidade / coef_profundidade(a.area / a.testada)
+        if geo.fator_forma is not None:
+            f["forma"] = geo.fator_forma
     if a.topografia is None:
         neutros.append("topografia")
         f["topografia"] = 1.0
     else:
         f["topografia"] = p.topografia[av.topografia] / p.topografia[a.topografia]
-    _comuns(a, av, f, neutros, neutros_av, p)
+    _comuns(a, av, f, neutros, neutros_av, p, geo.esquina_ou_frentes if geo is not None else None)
     return AmostraHomogeneizada(
         a.id, a.preco / a.area, fator_oferta(a.natureza, p), f, tuple(neutros), (), tuple(neutros_av)
     )

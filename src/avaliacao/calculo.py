@@ -24,6 +24,8 @@ from avaliacao.fatores import (
     registrar_avisos,
 )
 from avaliacao.formato import numero
+from avaliacao.geometria import calcular as calcular_geometria
+from avaliacao.geometria import registrar as registrar_geometria
 from avaliacao.modelos import Avaliando, Benfeitoria, Caso, PontuacaoInformada, Premissas
 from avaliacao.normas import Grau
 from avaliacao.trilha import Trilha, hash_entradas
@@ -189,6 +191,8 @@ def _tratar(  # noqa: PLR0917 - função interna, chamada só por avaliar()
 
 def _avisar_padroes_do_avaliando(av: Avaliando, trilha: Trilha) -> None:
     for campo, texto in (("esquina", "meio de quadra"), ("topografia", "plano")):
+        if campo == "esquina" and av.geometria is not None and len(av.geometria.frentes) > 1:
+            continue  # a geometria já diz que o lote tem mais de uma frente
         if campo not in av.model_fields_set:
             trilha.aviso(
                 "PADRAO_DO_AVALIANDO",
@@ -208,10 +212,13 @@ def avaliar(caso: Caso) -> ResultadoCaso:
     _avisar_padroes_do_avaliando(av, trilha)
 
     if caso.amostras_terreno:
+        geo = calcular_geometria(av)
+        if geo is not None:
+            registrar_geometria(geo, av, p, trilha)
         res.terreno = _tratar(
             "terreno",
             av.area_terreno,
-            [homogeneizar_terreno(a, av, p) for a in caso.amostras_terreno if a.usar],
+            [homogeneizar_terreno(a, av, p, geo) for a in caso.amostras_terreno if a.usar],
             [a.id for a in caso.amostras_terreno if not a.usar],
             caso.pontuacao_terreno,
             caso.unitario_adotado_terreno,

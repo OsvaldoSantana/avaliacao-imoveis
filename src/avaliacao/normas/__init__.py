@@ -10,7 +10,13 @@ from typing import Annotated, Literal
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, PositiveFloat, model_validator
 
-ARQUIVOS = ("nbr14653_2_2011.yaml", "tabelas_classicas.yaml", "premissas_padrao.yaml", "fontes.yaml")
+ARQUIVOS = (
+    "nbr14653_2_2011.yaml",
+    "tabelas_classicas.yaml",
+    "premissas_padrao.yaml",
+    "fontes.yaml",
+    "geometria_lote.yaml",
+)
 
 Grau = Literal["III", "II", "I"]
 
@@ -169,6 +175,52 @@ def tabelas() -> TabelasClassicas:
 @cache
 def premissas_padrao() -> PremissasPadrao:
     return PremissasPadrao.model_validate(yaml.safe_load(_texto("premissas_padrao.yaml")))
+
+
+class Equivalencia(_Base):
+    fonte: str
+    conferido: bool
+    testada: Literal["soma_segmentos_frente_principal"]
+
+
+class Profundidade(_Base):
+    """Fator de profundidade: 1,00 entre a mínima e a máxima; (Pe/Pmi)^p abaixo e (Pma/Pe)^p acima."""
+
+    fonte: str
+    conferido: bool
+    minima: PositiveFloat
+    maxima: PositiveFloat
+    expoente: Annotated[float, Field(ge=0, le=1)]
+
+    @model_validator(mode="after")
+    def _intervalo(self) -> Profundidade:
+        if self.minima >= self.maxima:
+            raise ValueError("profundidade mínima precisa ser menor que a máxima")
+        return self
+
+
+class Frentes(_Base):
+    fonte: str
+    conferido: bool
+    regra: Literal["um_so_fator"]
+
+
+class FormaLote(_Base):
+    fonte: str
+    conferido: bool
+    coeficientes: dict[str, PositiveFloat]
+
+
+class GeometriaLote(_Base):
+    equivalencia: Equivalencia
+    profundidade: Profundidade
+    frentes: Frentes
+    forma: FormaLote
+
+
+@cache
+def geometria() -> GeometriaLote:
+    return GeometriaLote.model_validate(yaml.safe_load(_texto("geometria_lote.yaml")))
 
 
 class Fontes(_Base):

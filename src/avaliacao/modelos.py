@@ -101,6 +101,44 @@ class CUB(_Modelo):
     valores: dict[Padrao, PositiveFloat]
 
 
+Texto = Annotated[str, Field(min_length=1)]
+
+
+class Forma(StrEnum):
+    """Forma do lote para o fator de forma (aplicado só com coeficiente com fonte em geometria_lote.yaml)."""
+
+    REGULAR = "regular"
+    IRREGULAR = "irregular"
+
+
+class Frente(_Modelo):
+    """Uma frente do lote para uma via, como linha quebrada: comprimento de cada segmento em metros."""
+
+    via: Texto
+    segmentos: Annotated[list[PositiveFloat], Field(min_length=1)]
+    principal: bool = False
+
+
+class GeometriaLote(_Modelo):
+    """Lote descrito pelas frentes. Com uma frente só, ela é a principal; com mais, uma é marcada (S2-01)."""
+
+    frentes: Annotated[list[Frente], Field(min_length=1)]
+    forma: Forma | None = None
+
+    @model_validator(mode="after")
+    def _uma_principal(self) -> GeometriaLote:
+        principais = sum(f.principal for f in self.frentes)
+        if principais > 1:
+            raise ValueError("frentes: mais de uma frente marcada como principal")
+        if principais == 0 and len(self.frentes) > 1:
+            raise ValueError("frentes: com mais de uma frente, marque a principal (principal = true)")
+        return self
+
+    @property
+    def principal(self) -> Frente:
+        return next((f for f in self.frentes if f.principal), self.frentes[0])
+
+
 class Avaliando(_Modelo):
     area_terreno: PositiveFloat
     area_construida: PositiveFloat | None = None
@@ -111,9 +149,16 @@ class Avaliando(_Modelo):
     testada: PositiveFloat | None = None
     topografia: Topografia = Topografia.PLANO
     indice_local: PositiveFloat | None = None
+    geometria: GeometriaLote | None = None
+    """Frentes do lote. Com ela, testada e profundidade são equivalentes calculadas (geometria_lote.yaml)."""
 
-
-Texto = Annotated[str, Field(min_length=1)]
+    @model_validator(mode="after")
+    def _testada_ou_geometria(self) -> Avaliando:
+        if self.geometria is not None and self.testada is not None:
+            raise ValueError(
+                "testada: com geometria, a testada é calculada pelas frentes; não informe as duas"
+            )
+        return self
 
 
 class _Amostra(_Modelo):

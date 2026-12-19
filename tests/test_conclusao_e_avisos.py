@@ -108,6 +108,10 @@ def test_sem_numeros_normativos_no_codigo() -> None:
     proibidos = {f"{v:g}" for v in t.chauvenet.criticos.values() if v != int(v)}
     proibidos |= {f"{e.percentual:g}" for e in t.heidecke.estados.values() if e.percentual}
     proibidos |= {"1.25", "2.5", "0.125"}
+    # S2-01: limites de profundidade do YAML. O expoente (0,5) coincide com faixas de sanidade das premissas e
+    # fica de fora; os limites entram na forma em que um literal float apareceria (25.0, 40.0).
+    prof = normas.geometria().profundidade
+    proibidos |= {f"{v:.1f}" for v in (prof.minima, prof.maxima)}
     codigo = " ".join(p.read_text(encoding="utf-8") for p in Path(normas.__file__).parents[1].glob("*.py"))
     achados = sorted(n for n in proibidos if re.search(rf"(?<![\w.]){re.escape(n)}(?![\w])", codigo))
     assert achados == []
