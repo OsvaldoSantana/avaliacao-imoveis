@@ -2,7 +2,8 @@
 
 - Período: 18/12/2026 (sex) a 24/12/2026 (qui). Revisão e fechamento: 24/12/2026.
 - Capacidade: 25 h. Planejado: 25 h.
-- Status: em andamento (aberto formalmente em 18/12/2026).
+- Status: **fechado em 19/12/2026** (adiantado), pelo gerente de projetos. 8 itens feitos, 4 parciais, nenhum não
+  feito. Resultado completo na seção "Fechamento", no fim deste arquivo.
 
 ## Objetivo
 
@@ -55,18 +56,21 @@ textos de status.
 
 | Código | Backlog | Item | Est. (h) | Status | Commit |
 | --- | --- | --- | --- | --- | --- |
-| S1-01 | B-001 | Modelos pydantic do caso e esquema JSON | 2,5 | aberto | — |
-| S1-02 | B-002 | Normas em YAML com fonte e carregador com hash | 2,5 | aberto | — |
-| S1-03 | B-003 | Depreciação Ross-Heidecke | 1,5 | aberto | — |
-| S1-04 | B-004 | Fatores de terreno | 3 | aberto | — |
-| S1-05 | B-005 | Fatores de imóvel | 2,5 | aberto | — |
-| S1-06 | B-006 | Chauvenet, IC de 80% e campo de arbítrio | 2,5 | aberto | — |
-| S1-07 | B-007 | Enquadramento por fatores (Tabelas 3, 4 e 5) | 2,5 | aberto | — |
-| S1-08 | B-008 | Evolutivo e conclusão | 2 | aberto | — |
-| S1-09 | B-009 | Trilha de auditoria com hash | 1,5 | aberto | — |
-| S1-10 | B-010 | CLI `avaliacao calcular` e caso sintético | 1,5 | aberto | — |
-| S1-11 | B-011 | Testes de referência contra a planilha | 2 | aberto | — |
-| S1-12 | B-012 | Coleta: pedido de ITBI via LAI e formato de captura de amostras | 1 | aberto | — |
+| S1-01 | B-001 | Modelos pydantic do caso e esquema JSON | 2,5 | feito | f1e1461 |
+| S1-02 | B-002 | Normas em YAML com fonte e carregador com hash | 2,5 | feito | f1e1461 |
+| S1-03 | B-003 | Depreciação Ross-Heidecke | 1,5 | feito | f1e1461 |
+| S1-04 | B-004 | Fatores de terreno | 3 | parcial | 61563c4 |
+| S1-05 | B-005 | Fatores de imóvel | 2,5 | parcial | 61563c4 |
+| S1-06 | B-006 | Chauvenet, IC de 80% e campo de arbítrio | 2,5 | feito | 61563c4 |
+| S1-07 | B-007 | Enquadramento por fatores (Tabelas 3, 4 e 5) | 2,5 | feito | 61563c4 |
+| S1-08 | B-008 | Evolutivo e conclusão | 2 | parcial | ba8ef5d |
+| S1-09 | B-009 | Trilha de auditoria com hash | 1,5 | feito | ba8ef5d |
+| S1-10 | B-010 | CLI `avaliacao calcular` e caso sintético | 1,5 | feito | ba8ef5d |
+| S1-11 | B-011 | Testes de referência contra a planilha | 2 | parcial | 8285cba |
+| S1-12 | B-012 | Coleta: pedido de ITBI via LAI e formato de captura de amostras | 1 | feito | 16ee4e0 |
+
+Commit desta tabela = o que entregou o item pela primeira vez. Os commits que completaram ou corrigiram cada item
+estão na tabela do fechamento.
 | | | **Total** | **25** | | |
 
 ## Critérios de aceite
@@ -92,7 +96,8 @@ Todos os comandos rodam a partir da raiz do repositório. "Teste" significa um t
 3. Teste "sem números normativos no código": nenhum arquivo `src/avaliacao/*.py` contém os literais das tabelas
    (1.73, 2.52, 8.09, 18.1, 0.125, 1.25, 2.5 etc.; a lista vem dos próprios YAML).
 4. `normas.hash()` devolve SHA-256 estável dos YAML (mesmo valor em duas chamadas; muda se um byte do YAML mudar —
-   teste com arquivo temporário).
+   teste com arquivo temporário). *Ajustado no fechamento: a função se chama `normas.hash_normas()`; o nome
+   não muda o critério.*
 5. Os limites que a planilha marcou como "conferir com a norma" ficam no YAML com `conferido: false`, para a
    conferência de B-020 no sprint 2.
 
@@ -153,6 +158,8 @@ Todos os comandos rodam a partir da raiz do repositório. "Teste" significa um t
 
 1. A trilha JSON tem: `versao_motor`, `hash_entradas` (SHA-256 do caso canonicalizado: chaves ordenadas, sem
    espaços), `hash_normas`, `hash_resultado`, lista `regras` (id, entrada, saída, fonte normativa) e `avisos`.
+   *Ajustado no fechamento (QA-023): aceita-se uma lista única `eventos`, cada um com `tipo` igual a `regra` ou
+   `aviso`, no lugar das duas listas; `versao_motor` e `hash_normas` ficam em `ambiente`.*
 2. Reprodutibilidade: duas execuções do mesmo caso geram `hash_entradas` e `hash_resultado` idênticos; o horário
    de geração fica fora do que é hasheado (teste roda duas vezes e compara).
 3. Mudar um único valor de entrada muda `hash_entradas` (teste).
@@ -213,12 +220,82 @@ Todos os comandos rodam a partir da raiz do repositório. "Teste" significa um t
 5. Nenhum número normativo no código; nenhum dado de cliente no repositório.
 6. Funções do motor puras, com tipos completos; entrada e saída só em `cli.py`.
 
-## Fechamento (preencher em 24/12/2026)
+## Fechamento (19/12/2026)
 
-| Código | Resultado (feito/parcial/não feito) | Commit | Observação |
+Base: `docs/qa/2026-12-19-sprint-01-fechamento.md` (tabela de critérios e seção "Correções"),
+`docs/revisoes/2026-12-19-f93bf24-8285cba.md` (seção "Tratamento") e `git log` até `6847dd8`.
+
+Estado verificado pelo gerente em 19/12/2026, na `main` = `origin/main` = `6847dd8`, árvore limpa:
+
+- `scripts/verificar.sh` verde: `230 passed`, nenhum xfail. Os 34 testes xfail estritos que o QA escreveu para
+  QA-013 a QA-026 passam, então as correções declaradas estão presas por teste.
+- CI verde no push de `6847dd8` (GitHub Actions, run 50451392817).
+- Cobertura de `src/avaliacao`: 97% no total. Por módulo, `fatores.py` caiu para **88%** depois de `6847dd8` (antes
+  98%). S1-11.3 pede 90% e foi lido como total, então passa, mas a folga sumiu. Volta a 90% por módulo no S2-09.
+
+### Resultado por item
+
+| Código | Resultado | Commits | Observação |
 | --- | --- | --- | --- |
-| S1-01 … S1-12 | | | |
+| S1-01 | feito | f1e1461, f93bf24, 8285cba, 6847dd8 | .1 a .4 passaram. `f93bf24`: fonte obrigatória, CUB obrigatório e comando `esquema`. `8285cba`: testes de .2 e .4. `6847dd8`: Infinity e NaN rejeitados (QA-021) |
+| S1-02 | feito | f1e1461, f93bf24, d747202, 6847dd8 | .4 passou com o nome `hash_normas()` (critério ajustado acima). O teste com arquivo temporário veio do QA em `d747202`. `6847dd8` criou o bloco `arredondamento` com `conferido: false` |
+| S1-03 | feito | f1e1461, 61563c4, 8285cba | valores, bordas e propriedade Hypothesis (`8285cba`) |
+| S1-04 | parcial | 61563c4, 6847dd8 | .2, .3 e .4 passaram. **.1 parcial:** só T1 é conferida contra a planilha. T2 a T6 não estão no fixture. `6847dd8` corrigiu a atribuição dos avisos de dado ausente (QA-018). O resto vai para o S2-09 |
+| S1-05 | parcial | 61563c4, f93bf24 | .2 e .3 passaram. **.1 parcial:** só os fatores de C3 e o unitário de C1 são conferidos. C2, C4, C5 e C6 vão para o S2-09 |
+| S1-06 | feito | 61563c4, f93bf24, 6847dd8 | .1 a .4 passaram. .3 mudou durante o sprint (ver "Decisões"). `f93bf24`: bordas n < 3, desvio zero e n > 30 |
+| S1-07 | feito | 61563c4, 8285cba, 6847dd8 | .2 tinha a ressalva QA-019 (texto dos itens 1 e 3), corrigida em `6847dd8` |
+| S1-08 | parcial | ba8ef5d, f93bf24, 6847dd8 | .1 a .3 passaram. **.4 parcial:** o aviso "FC arbitrado; observado 0,806" existe, mas não há enquadramento do evolutivo no motor, então o ponto do item 3 não é contado. O restante virou B-040. `6847dd8`: lote vago, arredondamento e método escolhido pelo motor (ver "Decisões") |
+| S1-09 | feito | ba8ef5d, f93bf24, 6847dd8 | .1 **falhou** no QA (QA-023) e foi corrigido em `6847dd8`: `hash_entradas` na trilha e fonte nas regras da conclusão. Critério ajustado para `eventos` (acima). A ressalva de .2 (QA-015: mesmo hash de entrada, resultado diferente) também foi corrigida em `6847dd8` |
+| S1-10 | feito | ba8ef5d, f93bf24, 8285cba, 6847dd8 | .1 a .4 passaram. Exceção de .3 (traceback com Fd do avaliando = 0, QA-026) corrigida em `6847dd8`. .4 é pulado no CI (REV-020, pendente) |
+| S1-11 | parcial | ba8ef5d, 8285cba | .2 e .3 passaram. **.1 parcial:** o fixture tem 26 grandezas e os graus. Faltam n antes e depois, d/s crítico, pontos, Ross, Heidecke, K e Fd do avaliando, FC observado, método adotado, confronto com a Sefaz e piso. O QA cobriu essas linhas em `tests/test_qa_*.py`, fora do teste de referência. Vai para o S2-09 |
+| S1-12 | feito | 16ee4e0, efe0d0c, d747202 | .1 a .3 passaram. O recorte do pedido (01/2023 a 11/2026) é mais amplo que os 24 meses do critério, o que foi aceito porque traz mais dados. Pedido enviado em 19/12/2026. O protocolo saiu do Git em `d747202` (REV-018) |
 
-- Horas estimadas × entregues:
-- O que ficou de fora e por quê:
-- Velocidade para o S2:
+Resumo: **8 feitos** (S1-01, 02, 03, 06, 07, 09, 10, 12), **4 parciais** (S1-04, 05, 08, 11), nenhum não feito.
+Três dos quatro parciais (S1-04, 05 e 11) têm a mesma causa: o fixture não traz todas as linhas da planilha.
+
+### Decisões do desenvolvedor que mudaram critérios ou regras de cálculo
+
+Estas decisões mudam o valor ou o texto do laudo. Ficam registradas aqui e passam para a ADR 0004 no S2-10, para
+não dependerem de um arquivo de sprint (pendência do REV-008 e do REV-023).
+
+| Decisão | Onde | Critério ou regra afetada | Situação normativa |
+| --- | --- | --- | --- |
+| Acima de 30 dados, o valor crítico de Chauvenet sai da fórmula z = Φ⁻¹(1 − 1/(4n)), a mesma regra da tabela clássica, com aviso `CHAUVENET_POR_FORMULA`. Repetir o 2,39 de n = 30 subestimaria o crítico | f93bf24 | S1-06.3, alterado em 18/12 (QA-006, REV-006) | regra estatística clássica; fonte do aviso ainda escrita no código (REV-022) |
+| Arredondamento meio para cima (não mais meio para o par) com passo de R$ 1.000. Se o ajuste passar de 1% do valor calculado, o passo cai (100, 10, 1) até caber. O passo e a fonte vão para a trilha | 6847dd8 | S1-08.1 (valor adotado "múltiplo de R$ 1.000"). No caso de referência nada muda: R$ 1.466.403,25 vira R$ 1.466.000,00 | limite de 1% no YAML com `conferido: false`; o item da NBR precisa ser conferido no texto (S2-08) |
+| Lote vago (sem benfeitoria): o comparativo do terreno vira o valor adotado, com arredondamento, confronto com a Sefaz e piso municipal. O evolutivo fica registrado como "não se aplica" | 6847dd8 | não havia critério; preenche a lacuna QA-016 / REV-015 | sem conflito com a norma; ITCD sobre terreno é caso comum |
+| Sem `metodo_adotado` no caso, o motor escolhe (comparativo; se insuficiente, evolutivo) e registra o aviso `METODO_ESCOLHIDO_PELO_MOTOR` com o motivo | 6847dd8 | não havia critério (QA-017 / REV-016) | a escolha do método é do avaliador. O laudo do piloto deve trazer `metodo_adotado` explícito (critério do S2-03) |
+
+### Horas e velocidade
+
+| Medida | Valor |
+| --- | --- |
+| Planejado | 25 h (12 itens) |
+| Entregue, pela estimativa | **23,0 h**: 15,5 h dos 8 itens feitos mais 7,5 h dos parciais (S1-04 2,5 de 3; S1-05 2,0 de 2,5; S1-08 1,5 de 2; S1-11 1,5 de 2) |
+| Fora do plano e entregue | comando `conferir` (vindo do REV-002), `formato.py`, correção de 26 defeitos do QA (QA-001 a QA-026) e de 15 achados da revisão (REV-001 a REV-007, REV-010,
+REV-013 a REV-019), rascunho do teste de rede dos provedores (`30b54d1`, item do S3, 5 linhas) |
+| Horas reais | **não registradas.** Pelos commits, o trabalho cabe entre 18/12 17:34 e 19/12 02:55 (cerca de 9 h 20 de calendário, contando o fim do S0 e duas rodadas de QA e revisão) e terminou 5 dias antes do previsto |
+| Velocidade para o S2 | **mantida em 25 h.** O S1 rendeu acima do previsto porque a planilha validada do kit funcionou como especificação executável. O S2 tem regra nova sem planilha de referência (geometria do lote), integração com LibreOffice e dependências do dono nas festas. Uma semana só não basta para recalibrar. Para medir no S3, o S2 registra horas reais por item |
+
+### O que ficou de fora e por quê
+
+| Pendência | Por quê | Destino |
+| --- | --- | --- |
+| Fixture com todas as linhas da tabela de referência e os fatores das 12 amostras (S1-04.1, S1-05.1, S1-11.1) | a extração de `8285cba` levou só as grandezas agregadas. As linhas que faltam estão cobertas por testes do QA, fora do teste de referência | S2-09 (B-038) |
+| Conferência dos YAML com o texto da NBR 14653-2 (blocos `fatores`, `precisao`, `fator_individual`, `arredondamento` com `conferido: false`) | precisa da norma comprada (D-06). Os limites vieram da planilha e de fonte secundária | S2-08 (B-020) |
+| Enquadramento do evolutivo (resto de S1-08.4) | não era item do S1 e depende das tabelas do evolutivo no texto da NBR | B-040, fora do caminho do portão (ver backlog) |
+| REV-020: o teste de privacidade não olha o histórico e é pulado no CI | sugestão, deixada para o S2. Pesa mais com o repositório público | S2-10 (B-039) |
+| REV-021: a origem do fixture não se reproduz pelo repositório; tolerância subiu de 1e-11 para 1e-9 sem justificativa | sugestão | S2-09 (B-038) |
+| REV-022: mínimo de 3 dados duplicado no YAML; fontes e o "30" do Chauvenet escritos no código. Inclui o resto do REV-011 (`n < 3` literal em `estatistica.py:21`) | sugestão | S2-10 (B-039) |
+| REV-009 (revisão de 18/12): nota da Tabela 3 sobre menos de 5 dados e faixa 0,80–1,25 no item 4 | precisa do texto da norma | S2-08 (B-020) |
+| REV-008 (revisão de 18/12): itens citados como entregues sem cumprir o critério; divergências sem ADR | tratado neste fechamento: itens marcados pelo critério, S1-06.3, S1-02.4 e S1-09.1 ajustados, decisões listadas acima. Falta a ADR | S2-10 (B-039) |
+| REV-023: pendências menores | (a) e (b) já foram corrigidos por QA-019 e QA-020. (c) `Refs: S3` fora do padrão é registro de processo, sem ação. (d) a mudança de S1-06.3 sem ADR vira a ADR 0004 | S2-10 (B-039) |
+| Revisão de `d747202..6847dd8` e nova rodada do QA sobre `6847dd8` | o commit de correção chegou depois dos dois relatórios. As correções estão presas pelos testes do QA, mas nenhum agente leu o diff | S2-00, antes do primeiro item do S2 |
+
+### Tarefas do dono
+
+| Código | Situação em 19/12/2026 |
+| --- | --- |
+| D-01 vistoria | prevista para 19/12. O dono confirma no início do S2 |
+| D-02 domínio | aberta, até 22/12 |
+| D-03 pedido LAI | **feita em 19/12** (antes do prazo de 23/12). Resposta até 08/01/2027, prorrogável até 18/01/2027 |
+| D-04 amostras | aberta, até 29/12 |
