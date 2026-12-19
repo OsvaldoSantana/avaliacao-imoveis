@@ -22,18 +22,21 @@ nunca o telefone ou o WhatsApp pessoal de um corretor.
 | 2 | Patrick e Leandro Imóveis | 12249-J-GO | Jardim América | https://www.vivareal.com.br/imobiliaria/27681/ | a confirmar | formulário do perfil no portal | Viva Real, ZAP | provável: 358 imóveis no perfil desde 2018 | 19/12/2026 |
 | 3 | Ricardo Ribas Imóveis | 21909-J-GO | Setor Oeste | https://www.zapimoveis.com.br/imobiliaria/42830/ | a confirmar | formulário do perfil no portal | ZAP | provável: 75 imóveis no perfil desde 2018 | 19/12/2026 |
 | 4 | Barreto Imóveis | 12682-J-GO | Setor Bueno | https://www.zapimoveis.com.br/imobiliaria/86956/ | a confirmar | formulário do perfil no portal | ZAP, Viva Real, Imovelweb | provável: 70 imóveis no perfil desde 2018 | 19/12/2026 |
-| 5 | Oslo Imobiliária | CJ 38.004 | a confirmar | https://www.casamineira.com.br/venda/casa/setor-serra-dourada---1--etapa_aparecida-de-goiania_go | a confirmar | formulário do portal | Casa Mineira, Nestoria | a verificar | 19/12/2026 |
-| 6 | Brava Imobiliária | 27457-J | Jardim América | https://paginaamarela.com.br/empresas/imobiliarias/goiania/go | a confirmar | a confirmar | a verificar | a verificar | 19/12/2026 |
-| 7 | Confiance Administração e Venda de Imóveis | 10577-J | Nova Suíça | https://paginaamarela.com.br/empresas/imobiliarias/goiania/go | a confirmar | a confirmar | a verificar | a verificar | 19/12/2026 |
-| 8 | AMJ Engenharia e Gestão Imobiliária | 41.378-J | Setor Sudoeste (anúncio) | https://www.chavesnamao.com.br/imovel/casa-a-venda-4-quartos-com-garagem-go-goiania-setor-sudoeste-481m2-RS750000/id-44321904/ | a confirmar | formulário do portal | Chaves na Mão, Imovelweb | provável: 354 anúncios no Imovelweb | 19/12/2026 |
-| 9 | Habitart Empreendimentos Imobiliários | 7271-J | a confirmar | https://www.wimoveis.com.br/propriedades/casa-terrea-a-venda-jardim-helvecia-aparecida-de-3024644218.html | a confirmar | formulário do portal | Wimóveis, Nestoria | a verificar | 19/12/2026 |
+| 5 | Oslo Imobiliária | CJ 38.004 | escritório a confirmar (anúncio em Aparecida de Goiânia) | https://www.casamineira.com.br/venda/casa/setor-serra-dourada---1--etapa_aparecida-de-goiania_go | a confirmar | formulário do portal | Casa Mineira, Nestoria | a verificar | 19/12/2026 |
+| 6 | Brava Imobiliária | 27457-J | Jardim América | https://paginaamarela.com.br/empresas/imobiliarias/goiania/go (diretório: confirma só o CRECI) | a confirmar | a confirmar | a verificar | a verificar | 19/12/2026 |
+| 7 | Confiance Administração e Venda de Imóveis | 10577-J | Nova Suíça | https://paginaamarela.com.br/empresas/imobiliarias/goiania/go (diretório: confirma só o CRECI) | a confirmar | a confirmar | a verificar | a verificar | 19/12/2026 |
+| 8 | AMJ Gestão Imobiliária (anuncia também como AMJ Engenharia e Gestão Imobiliária) | 41.378-J | Setor Sudoeste (anúncio) | https://www.chavesnamao.com.br/imovel/casa-a-venda-4-quartos-com-garagem-go-goiania-setor-sudoeste-481m2-RS750000/id-44321904/ | a confirmar | formulário do portal | Chaves na Mão, Imovelweb | provável: 354 anúncios no Imovelweb | 19/12/2026 |
+| 9 | Habitart Empreendimentos Imobiliários | 7271-J | escritório a confirmar (anúncio em Aparecida de Goiânia) | https://www.wimoveis.com.br/propriedades/casa-terrea-a-venda-jardim-helvecia-aparecida-de-3024644218.html | a confirmar | formulário do portal | Wimóveis, Nestoria | a verificar | 19/12/2026 |
 | 10 | GH Imóveis | 41.801-J | a confirmar | https://www.wimoveis.com.br/imobiliarias/gh-imoveis_47904756 | a confirmar (os anúncios citam "nosso site") | formulário do perfil no portal | Wimóveis, Imovelweb, Nestoria | provável: 1.352 imóveis no perfil | 19/12/2026 |
 | 11 | Revenda-se Imóveis | 38.766-J | a confirmar | https://www.nestoria.com.br/avenida-paranaiba/imoveis/venda | a confirmar | formulário do portal | Nestoria | a verificar | 19/12/2026 |
 | 12 | My Broker Imóveis (agências Marista, Bueno e Jardim América) | a confirmar | Setor Marista | https://www.wimoveis.com.br/imobiliarias/my-broker-marista_47550018 | www.mybrokerimoveis.com.br | formulário do site | Wimóveis, ZAP, Viva Real | provável: perfis por agência com centenas de imóveis | 19/12/2026 |
 
-Doze empresas listadas; onze com CRECI-J visível numa página pública. Pendências antes do primeiro contato: site
-próprio e canal institucional das que estão "a confirmar", e o CRECI-J da My Broker. Conferir também se o CRECI
-está ativo no cadastro público do CRECI-GO.
+Doze empresas listadas; onze com CRECI-J visível numa página pública. **O critério S2-07.3 (≥ 10 linhas com
+CRECI-J e site próprio) não está cumprido: só 1 linha tem site próprio** (QA-037). Os sites das empresas e dos
+portais recusam acesso automatizado (403), então a conferência é manual, num navegador. Pendências antes do
+primeiro contato: site próprio e canal institucional das que estão "a confirmar", o CRECI-J da My Broker e o
+escritório das linhas 5 e 9 (os anúncios achados são de Aparecida de Goiânia). Conferir também se o CRECI está
+ativo no cadastro público do CRECI-GO.
 
 ## Ordem de contato
 

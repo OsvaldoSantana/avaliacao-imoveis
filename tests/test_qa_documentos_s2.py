@@ -48,7 +48,6 @@ def test_sus_na_ordem_padrao_com_alternancia_positiva_negativa() -> None:
         assert any(n in texto for n in negativos) is (i % 2 == 0), (i, texto)
 
 
-@pytest.mark.xfail(strict=True, reason="QA-038")
 def test_limiar_do_sus_no_roteiro_e_a_meta_do_planejamento() -> None:
     """planejamento.md fixa a meta SUS ≥ 80; o roteiro só pede mudanças abaixo de 68."""
     meta = re.search(r"SUS ≥ (\d+)", PLANEJAMENTO)

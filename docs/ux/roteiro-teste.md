@@ -105,7 +105,9 @@ Escala de 1 (discordo totalmente) a 5 (concordo totalmente), na ordem padrão:
 10. Eu precisei aprender muitas coisas antes de conseguir usar o sistema.
 
 Pontuação: itens ímpares valem (resposta − 1); itens pares valem (5 − resposta); a soma dos 10 vezes 2,5 dá a
-nota de 0 a 100. Referência usual: 68 é a média; abaixo disso, o protótipo precisa de mudanças antes do código.
+nota de 0 a 100. Meta do projeto (`docs/planejamento.md`): SUS ≥ 80 na média dos participantes. Entre 68 (a
+média usual da escala) e 80, o protótipo passa com os problemas de gravidade alta corrigidos antes do código;
+abaixo de 68, o fluxo volta para redesenho e novo teste.
 
 Perguntas abertas, ao fim: "O que você mudaria primeiro?" e "Em que momento você ficou em dúvida sobre o que
 fazer?"

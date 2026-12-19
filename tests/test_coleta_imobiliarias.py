@@ -15,7 +15,8 @@ def _linhas() -> list[list[str]]:
     return linhas
 
 
-def test_dez_ou_mais_imobiliarias_com_creci_j_e_pagina_verificada() -> None:
+def test_dez_ou_mais_imobiliarias_com_creci_j_e_pagina_publica_verificada() -> None:
+    """Não é o S2-07.3 inteiro: o site próprio está em test_qa_documentos_s2.py (QA-037, xfail)."""
     validas = [c for c in _linhas() if re.search(r"\bC?J\b|-J", c[2]) and c[4].startswith("https://")]
     assert len(validas) >= 10
 
