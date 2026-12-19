@@ -169,6 +169,7 @@ def _tratar(  # noqa: PLR0917 - função interna, chamada só por avaliar()
         fundamentacao=fund.grau,
         precisao=prec,
         motivos=list(fund.motivos),
+        explicacoes={str(k): v for k, v in fund.explicacoes.items()},
     )
     return ResultadoFatores(
         metodo,

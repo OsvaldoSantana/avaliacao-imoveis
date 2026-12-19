@@ -1,0 +1,62 @@
+{
+  "origem": {
+    "arquivo": "planilha-modelo do kit (kit/planilha.py, sem dados de cliente) preenchida com casos/exemplos/sintetico-01.json",
+    "extraido_em": "2026-12-18",
+    "comando": "python3 kit/planilha.py ref.xlsx; preencher entradas; scripts/recalc.py ref.xlsx (LibreOffice); ler valores com openpyxl data_only=True",
+    "tolerancia_relativa": 1e-09
+  },
+  "grandezas": {
+    "terreno.saneamento.media_inicial": 1397.46176352568,
+    "terreno.estimativa.media": 1115.48648506478,
+    "terreno.estimativa.desvio": 71.8230289537415,
+    "terreno.estimativa.coef_variacao": 0.0643871798675987,
+    "terreno.estimativa.t_student": 1.53320627405894,
+    "terreno.estimativa.ic_inferior": 1066.23953921078,
+    "terreno.estimativa.ic_superior": 1164.73343091878,
+    "terreno.estimativa.amplitude_relativa": 0.0882968041538204,
+    "terreno.campo.inferior": 948.163512305064,
+    "terreno.campo.superior": 1282.8094578245,
+    "terreno.valor": 580052.972233687,
+    "imovel.estimativa.media": 3332.73466326887,
+    "imovel.estimativa.desvio": 581.614021696786,
+    "imovel.estimativa.coef_variacao": 0.174515549679649,
+    "imovel.estimativa.t_student": 1.47588404882448,
+    "imovel.estimativa.ic_inferior": 2982.29643027606,
+    "imovel.estimativa.ic_superior": 3683.17289626167,
+    "imovel.estimativa.amplitude_relativa": 0.210300710017571,
+    "imovel.campo.inferior": 2832.82446377854,
+    "imovel.campo.superior": 3832.6448627592,
+    "imovel.valor": 1466403.2518383,
+    "evolutivo.custo_novo": 1482175.2,
+    "evolutivo.custo_benfeitorias": 1239993.82201469,
+    "evolutivo.valor": 1820046.79424838,
+    "conclusao.valor_adotado": 1466000.0,
+    "conclusao.divergencia_metodos": 0.24116391038191473
+  },
+  "graus": {
+    "terreno": {
+      "itens": {
+        "1": 2,
+        "2": 2,
+        "3": 2,
+        "4": 3
+      },
+      "fundamentacao": "II",
+      "precisao": "III"
+    },
+    "imovel": {
+      "itens": {
+        "1": 2,
+        "2": 2,
+        "3": 2,
+        "4": 2
+      },
+      "fundamentacao": "II",
+      "precisao": "III"
+    },
+    "terreno.excluidas": [
+      "T6"
+    ],
+    "imovel.excluidas": []
+  }
+}

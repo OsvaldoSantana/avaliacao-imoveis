@@ -42,6 +42,7 @@ def _metodo(r: ResultadoFatores) -> Dados:
             "total": r.fundamentacao.total,
             "grau": r.fundamentacao.grau,
             "motivos": list(r.fundamentacao.motivos),
+            "explicacoes": {str(k): v for k, v in r.fundamentacao.explicacoes.items()},
         },
         "precisao": r.precisao,
         "unitario": r.unitario,

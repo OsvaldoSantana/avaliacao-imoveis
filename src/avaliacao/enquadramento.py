@@ -32,6 +32,32 @@ class Fundamentacao:
     total: int
     grau: Grau | None
     motivos: tuple[str, ...]
+    explicacoes: dict[int, str]
+    """Por item da Tabela 3: a regra aplicada e, abaixo do grau III, o que faltou. Vai para o laudo."""
+
+
+def _explicar_quantidade(n: int) -> str:
+    q = normas.nbr().fatores.quantidade_minima
+    texto = f"{n} dado(s) efetivamente usado(s)"
+    if n >= q.grau_3:
+        return f"{texto}; grau III exige {q.grau_3}: atende"
+    return f"{texto}; grau III exige {q.grau_3}, grau II {q.grau_2} e grau I {q.grau_1}"
+
+
+def _explicar_intervalo(conjuntos: list[float]) -> str:
+    if not conjuntos:
+        return "sem fatores para avaliar"
+    i = normas.nbr().fatores.intervalo_conjunto
+    lo, hi = min(conjuntos), max(conjuntos)
+    texto = f"conjunto de fatores entre {lo:.2f} e {hi:.2f}".replace(".", ",")
+    a, b = i.grau_3
+    if a <= lo and hi <= b:
+        return f"{texto}; dentro de {a:.2f} a {b:.2f} (grau III)".replace(".", ",")
+    return f"{texto}; grau III exige {a:.2f} a {b:.2f}".replace(".", ",")
+
+
+def _explicar_informado(nome: str, pontos: int) -> str:
+    return f"{nome}: {pontos} ponto(s), informado pelo avaliador (ou 1 ponto por padrão, com aviso)"
 
 
 def _atende(itens: dict[int, int], total: int, nivel: int, exig: ExigenciaGrau) -> list[str]:
@@ -54,13 +80,19 @@ def fundamentacao_fatores(
     total = sum(itens.values())
     tab = normas.nbr().fatores.enquadramento
     exigencias = {"III": tab.grau_3, "II": tab.grau_2, "I": tab.grau_1}
+    explicacoes = {
+        1: _explicar_informado("caracterização do avaliando", caracterizacao),
+        2: _explicar_quantidade(n),
+        3: _explicar_informado("identificação dos dados de mercado", identificacao),
+        4: _explicar_intervalo(conjuntos),
+    }
     motivos: list[str] = []
     for grau, nivel in _GRAUS:
         falhas = _atende(itens, total, nivel, exigencias[grau])
         if not falhas:
-            return Fundamentacao(itens, total, grau, tuple(motivos))
+            return Fundamentacao(itens, total, grau, tuple(motivos), explicacoes)
         motivos.append(f"não atinge grau {grau}: " + "; ".join(falhas))
-    return Fundamentacao(itens, total, None, tuple(motivos))
+    return Fundamentacao(itens, total, None, tuple(motivos), explicacoes)
 
 
 def precisao(amplitude_relativa: float | None) -> Grau | None:
