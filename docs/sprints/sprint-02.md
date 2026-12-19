@@ -41,7 +41,7 @@ até 04/01/2027, sem mexer no ponto de decisão de 07/01.
 | S2-03 | B-015 | `avaliacao importar`: CSV de captura para o caso, com regras de qualidade | 2 | 1,5 | — | feito | ver log `Refs: S2-03` |
 | S2-04 | B-016 | `avaliacao memoria`: memória em Excel com fórmulas vivas, conferida no LibreOffice | 6 | 2,5 | S2-01 (para a aba de geometria) | feito (CI com LibreOffice só confere no próximo push) | ver log `Refs: S2-04` |
 | S2-05 | B-017 | Protótipo no repositório: abre sem servidor, estados de erro, números do motor | 1,5 | | D-12 | aberto | — |
-| S2-06 | B-018 | Roteiro do teste de usabilidade e SUS | 1 | | S2-05 | aberto | — |
+| S2-06 | B-018 | Roteiro do teste de usabilidade e SUS | 1 | 0,5 | S2-05 | feito (o roteiro não depende do protótipo estar no Git) | ver log `Refs: S2-06` |
 | S2-07 | B-019 | Coleta: imobiliárias de Goiânia para feed XML | 2 | 1 | — | feito (sites próprios a confirmar; QA abre 3 páginas) | ver log `Refs: S2-07` |
 | S2-08 | B-020 | Conferência dos YAML contra o texto da NBR 14653-2 | 2 | | D-06 | aberto | — |
 | S2-09 | B-038 | Fixture de referência completo e cobertura por módulo | 1,5 | 1 | planilha do kit local | feito | abfdcf3, 6c789ca |
