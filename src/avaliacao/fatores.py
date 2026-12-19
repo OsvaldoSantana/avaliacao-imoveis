@@ -124,9 +124,15 @@ def homogeneizar_terreno(
     )
 
 
-def homogeneizar_imovel(
-    a: AmostraImovel, av: Avaliando, p: Premissas, cub: CUB | None, fd_avaliando: float | None
+def homogeneizar_imovel(  # noqa: PLR0917 - ordem natural do domínio
+    a: AmostraImovel,
+    av: Avaliando,
+    p: Premissas,
+    cub: CUB | None,
+    fd_avaliando: float | None,
+    geo: GeometriaCalculada | None = None,
 ) -> AmostraHomogeneizada:
+    """Com `geo`, o lote de duas frentes conta como esquina também aqui (QA-027): um fator só."""
     if av.area_construida is None:
         raise ValueError("avaliando sem área construída: não há como homogeneizar amostras de imóvel")
     f: dict[str, float] = {}
@@ -161,7 +167,7 @@ def homogeneizar_imovel(
                 " da vida útil); fator de conservação indefinido"
             )
         f["conservacao"] = fd_avaliando / dep.fator
-    _comuns(a, av, f, neutros, neutros_av, p)
+    _comuns(a, av, f, neutros, neutros_av, p, geo.esquina_ou_frentes if geo is not None else None)
     return AmostraHomogeneizada(
         a.id,
         a.preco / a.area_construida,

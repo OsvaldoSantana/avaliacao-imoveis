@@ -76,6 +76,13 @@ def registrar(geo: GeometriaCalculada, av: Avaliando, p: Premissas, trilha: Tril
         f"fator 1,00; fora, expoente {numero(regras.profundidade.expoente)}",
         fonte=regras.profundidade.fonte,
     )
+    if geo.frentes > 1 and "esquina" in av.model_fields_set and not av.esquina:
+        trilha.aviso(
+            "ESQUINA_SOBREPOSTA_PELA_GEOMETRIA",
+            f"O caso diz que o avaliando não é esquina, mas a geometria tem {geo.frentes} frentes: vale o "
+            "fator de esquina ou frentes múltiplas nos dois métodos; corrigir o campo esquina ou a geometria",
+            fonte=regras.frentes.fonte,
+        )
     if geo.frentes > 1:
         trilha.regra(
             "ESQUINA_OU_FRENTES_MULTIPLAS",

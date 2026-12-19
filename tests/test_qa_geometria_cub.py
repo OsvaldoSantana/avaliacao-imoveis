@@ -100,7 +100,6 @@ def test_uma_frente_marcada_esquina_avisa_e_aplica_um_fator_so() -> None:
     assert {round(h.fatores["esquina"], 12) for h in r.terreno.amostras} <= {1.0, round(coef, 12)}
 
 
-@pytest.mark.xfail(strict=True, reason="QA-027")
 def test_duas_frentes_valem_como_esquina_tambem_no_comparativo_do_imovel() -> None:
     """Com duas frentes, o terreno recebe o fator de esquina pela geometria, mas o imóvel só olha
     `avaliando.esquina`: o mesmo lote é esquina num método e meio de quadra no outro, e o valor adotado muda

@@ -226,3 +226,17 @@ def test_sintetico_02_roda_na_cli_e_a_trilha_tem_fonte() -> None:
         assert all(e.fonte for e in res.trilha.eventos), caminho.name
     res = avaliar(Caso.model_validate(_dados(CASO_02)))
     assert {"GEOMETRIA_EQUIVALENTE", "FATOR_PROFUNDIDADE"} <= set(res.trilha.codigos())
+
+
+def test_esquina_false_com_duas_frentes_avisa_e_vale_nos_dois_metodos() -> None:
+    """QA-027 / REV-026: o mesmo lote não pode ser esquina no terreno e meio de quadra no imóvel."""
+    d = _dados(CASO_02)
+    d["avaliando"]["esquina"] = False
+    res = avaliar(Caso.model_validate(d))
+    assert "ESQUINA_SOBREPOSTA_PELA_GEOMETRIA" in res.trilha.codigos()
+    assert res.imovel is not None
+    c = Caso.model_validate(d).premissas.coeficiente_esquina
+    meio = {a.id for a in Caso.model_validate(d).amostras_imovel if a.esquina is False}
+    fatores = [h.fatores["esquina"] for h in res.imovel.amostras if h.id in meio]
+    assert fatores
+    assert fatores == pytest.approx([c] * len(fatores), rel=1e-12)

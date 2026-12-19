@@ -259,10 +259,10 @@ def avaliar(caso: Caso) -> ResultadoCaso:
         return res
     _avisar_padroes_do_avaliando(av, trilha)
 
+    geo = calcular_geometria(av)
+    if geo is not None:
+        registrar_geometria(geo, av, p, trilha)
     if caso.amostras_terreno:
-        geo = calcular_geometria(av)
-        if geo is not None:
-            registrar_geometria(geo, av, p, trilha)
         res.terreno = _tratar(
             "terreno",
             av.area_terreno,
@@ -291,7 +291,7 @@ def avaliar(caso: Caso) -> ResultadoCaso:
         res.imovel = _tratar(
             "imovel",
             av.area_construida,
-            [homogeneizar_imovel(a, av, p, caso.cub, fd_av) for a in caso.amostras_imovel if a.usar],
+            [homogeneizar_imovel(a, av, p, caso.cub, fd_av, geo) for a in caso.amostras_imovel if a.usar],
             [a.id for a in caso.amostras_imovel if not a.usar],
             caso.pontuacao_imovel,
             caso.unitario_adotado_imovel,

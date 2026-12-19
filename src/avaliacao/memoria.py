@@ -621,7 +621,7 @@ def _aba_imovel(f: _Folha, caso: Caso, r: ResultadoFatores, nm: _Normas, c: _Cas
             if nome == "conservacao":
                 return f"={c['fd']}/{FD}{lin}"
             if nome == "esquina":
-                return f"=IF({c['esquina_informada']},{nm['esquina']},1)/IF({E}{lin},{nm['esquina']},1)"
+                return f"=IF({c['esquina']},{nm['esquina']},1)/IF({E}{lin},{nm['esquina']},1)"
             if nome == "localizacao":
                 return f"={c['indice_local']}/{IL}{lin}"
             raise ValueError(f"fator sem fórmula na memória: {nome}")
