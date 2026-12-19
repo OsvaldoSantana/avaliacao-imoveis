@@ -73,7 +73,10 @@ def test_piso_no_limite_exato(piso: float, abaixo: bool) -> None:
 
 
 def test_sem_sefaz_nem_bases_nao_ha_confronto() -> None:
-    res = _avaliar(_base())
+    d = _base()
+    d.pop("valor_referencia_sefaz", None)
+    d.pop("bases_municipais", None)
+    res = _avaliar(d)
     assert res.conclusao is not None
     assert (res.conclusao.diferenca_sefaz, res.conclusao.piso_municipal) == (None, None)
     assert "CONFRONTO_SEFAZ" not in res.trilha.codigos()

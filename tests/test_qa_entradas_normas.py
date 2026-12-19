@@ -229,7 +229,7 @@ _NAO_FINITOS = [
     ('"area_terreno": 520.0', '"area_terreno": Infinity'),
     ('"N": 2807.15', '"N": Infinity'),
     ('"id": "sintetico-01"', '"id": "sintetico-01", "outras_benfeitorias": Infinity'),
-    ('"id": "sintetico-01"', '"id": "sintetico-01", "valor_referencia_sefaz": Infinity'),
+    ('"valor_referencia_sefaz": 2200000.0', '"valor_referencia_sefaz": Infinity'),
     ('"id": "sintetico-01"', '"id": "sintetico-01", "premissas": {"bdi": Infinity}'),
 ]
 

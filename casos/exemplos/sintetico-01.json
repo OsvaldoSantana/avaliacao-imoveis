@@ -176,5 +176,12 @@
   "pontuacao_imovel": {
     "caracterizacao_avaliando": 2,
     "identificacao_dados": 2
-  }
+  },
+  "valor_referencia_sefaz": 2200000.0,
+  "bases_municipais": [
+    {
+      "descricao": "valor venal do IPTU (fictício)",
+      "valor": 900000.0
+    }
+  ]
 }

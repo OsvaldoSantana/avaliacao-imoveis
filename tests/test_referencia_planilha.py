@@ -1,7 +1,7 @@
-"""Regressão contra a planilha-modelo validada do kit: mesmas entradas, mesmos números (S1-11).
+"""Regressão contra a planilha-modelo validada do kit: mesmas entradas, mesmos números (S1-11, S2-09).
 
-Os valores ficam em tests/dados/referencia-planilha-kit.json, com a origem registrada. Um parâmetro por
-grandeza, para a falha apontar qual número divergiu.
+Os valores ficam em tests/dados/referencia-planilha-kit.json, gerado por scripts/extrair_referencia.py, com a
+origem e a tolerância de cada grandeza. Um parâmetro por grandeza, para a falha apontar qual número divergiu.
 """
 
 import json
@@ -11,6 +11,7 @@ from typing import Any
 import pytest
 
 from avaliacao.calculo import ResultadoCaso, ResultadoFatores, avaliar
+from avaliacao.depreciacao import ross_heidecke
 from avaliacao.modelos import Caso
 
 from .conftest import RAIZ
@@ -18,12 +19,18 @@ from .conftest import RAIZ
 REFERENCIA: dict[str, Any] = json.loads(
     (RAIZ / "tests/dados/referencia-planilha-kit.json").read_text(encoding="utf-8")
 )
-TOL: float = REFERENCIA["origem"]["tolerancia_relativa"]
+GRANDEZAS: dict[str, float] = REFERENCIA["grandezas"]
+TOLERANCIAS: dict[str, float] = REFERENCIA["tolerancias"]
+
+
+@cache
+def _caso() -> Caso:
+    return Caso.model_validate_json((RAIZ / "casos/exemplos/sintetico-01.json").read_text("utf-8"))
 
 
 @cache
 def _resultado() -> ResultadoCaso:
-    return avaliar(Caso.model_validate_json((RAIZ / "casos/exemplos/sintetico-01.json").read_text("utf-8")))
+    return avaliar(_caso())
 
 
 def _metodo(nome: str) -> ResultadoFatores:
@@ -32,30 +39,56 @@ def _metodo(nome: str) -> ResultadoFatores:
     return r
 
 
-def _valor(chave: str) -> float | None:
+def _amostra(r: ResultadoFatores, id_: str, campo: str) -> float | None:
+    h = next(a for a in r.amostras if a.id == id_)
+    if campo in h.fatores:
+        return h.fatores[campo]
+    if campo == "razao_chauvenet":
+        return r.saneamento.razoes[id_]
+    return float(getattr(h, campo))
+
+
+def _valor(chave: str) -> float | None:  # noqa: PLR0911 - um ramo por grupo da tabela
     res = _resultado()
-    grupo, _, resto = chave.partition(".")
+    partes = chave.split(".")
+    grupo = partes[0]
     if grupo in {"terreno", "imovel"}:
         r = _metodo(grupo)
-        if resto == "valor":
+        if partes[1] == "valor":
             return r.valor
-        obj = {"saneamento": r.saneamento, "estimativa": r.estimativa, "campo": r.campo}[resto.split(".")[0]]
-        return getattr(obj, resto.split(".")[1])
+        if partes[1] == "amostra":
+            return _amostra(r, partes[2], partes[3])
+        obj = {"saneamento": r.saneamento, "estimativa": r.estimativa, "campo": r.campo}[partes[1]]
+        return float(getattr(obj, partes[2]))
+    if grupo == "avaliando":
+        av, p = _caso().avaliando, _caso().premissas
+        assert av.idade_aparente is not None
+        assert av.estado is not None
+        dep = ross_heidecke(av.idade_aparente, p.vida_util_anos, av.estado, p.valor_residual)
+        return float(getattr(dep, partes[2]))
     if grupo == "evolutivo":
         ev = res.evolutivo
         assert ev is not None
-        return ev.benfeitorias[0].custo_novo if resto == "custo_novo" else getattr(ev, resto)
+        assert res.imovel is not None
+        if partes[1] == "custo_novo":
+            return ev.benfeitorias[0].custo_novo
+        if partes[1] == "fc_observado":
+            return res.imovel.valor / (ev.valor_terreno + ev.custo_benfeitorias)
+        return float(getattr(ev, partes[1]))
     assert res.conclusao is not None
-    return getattr(res.conclusao, resto)
+    return float(getattr(res.conclusao, partes[1]))
 
 
 def test_origem_registrada() -> None:
-    assert {"arquivo", "extraido_em", "comando"} <= set(REFERENCIA["origem"])
+    o = REFERENCIA["origem"]
+    assert {"planilha_sha256", "kit_planilha_py_sha256", "extraido_em", "como_refazer", "tolerancia"} <= set(
+        o
+    )
 
 
-@pytest.mark.parametrize(("chave", "esperado"), list(REFERENCIA["grandezas"].items()))
+@pytest.mark.parametrize(("chave", "esperado"), list(GRANDEZAS.items()), ids=list(GRANDEZAS))
 def test_grandeza(chave: str, esperado: float) -> None:
-    assert _valor(chave) == pytest.approx(esperado, rel=TOL)
+    assert _valor(chave) == pytest.approx(esperado, rel=TOLERANCIAS[chave], abs=1e-12)
 
 
 @pytest.mark.parametrize("metodo", ["terreno", "imovel"])
@@ -63,14 +96,21 @@ def test_graus_e_saneamento(metodo: str) -> None:
     g = REFERENCIA["graus"][metodo]
     r = _metodo(metodo)
     assert {str(k): v for k, v in r.fundamentacao.itens.items()} == g["itens"]
+    assert r.fundamentacao.total == g["total"]
     assert (r.fundamentacao.grau, r.precisao) == (g["fundamentacao"], g["precisao"])
-    assert list(r.saneamento.excluidas) == REFERENCIA["graus"][f"{metodo}.excluidas"]
+    assert list(r.saneamento.excluidas) == g["excluidas"]
+    assert r.saneamento.critico == g["critico"]
 
 
-def test_fatores_da_amostra_c3() -> None:
-    c3 = next(h for h in _metodo("imovel").amostras if h.id == "C3")
-    assert c3.fatores["padrao"] == pytest.approx(0.802042857142857, rel=1e-11)
-    assert c3.fatores["conservacao"] == pytest.approx(0.89731376737996, rel=1e-11)
+def test_conclusao() -> None:
+    g = REFERENCIA["graus"]["conclusao"]
+    c = _resultado().conclusao
+    assert c is not None
+    assert (c.metodo.value, c.abaixo_do_piso, c.piso_municipal) == (
+        g["metodo"],
+        g["abaixo_do_piso"],
+        g["piso"],
+    )
 
 
 def test_explicacao_por_item_do_enquadramento() -> None:
