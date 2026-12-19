@@ -22,7 +22,7 @@ import statistics
 import unicodedata
 from dataclasses import dataclass, field
 from datetime import date
-from typing import Literal
+from typing import Literal, cast
 
 from pydantic import ValidationError
 
@@ -131,17 +131,19 @@ def _normalizar_cabecalho(nome: str) -> str:
     return nome.strip().lower()
 
 
+_NUMERO = re.compile(r"-?(\d+|\d{1,3}(\.\d{3})+|\d{1,3}( \d{3})+)(,\d+)?", re.ASCII)
+
+
 def _numero(texto: str, coluna: str) -> float:
-    """Número no formato brasileiro: vírgula decimal; ponto só como separador de milhar (1.500.000,50)."""
-    t = texto.strip().replace(" ", "")
-    if "," in t:
-        t = t.replace(".", "").replace(",", ".")
-    elif re.fullmatch(r"\d{1,3}(\.\d{3})+", t):
-        t = t.replace(".", "")
-    try:
-        valor = float(t)
-    except ValueError:
-        raise _LinhaRejeitadaError(coluna, f"coluna {coluna}: número inválido") from None
+    """Número no formato brasileiro: vírgula decimal; ponto só como separador de milhar (1.500.000,50).
+
+    Espaço como milhar (500 000) também vale. Qualquer outra grafia (450.5, 1e3, 1_000, dígitos de largura
+    total) é recusada (QA-033): a mesma escrita não pode mudar de escala conforme as casas depois do ponto.
+    """
+    t = texto.strip()
+    if not _NUMERO.fullmatch(t):
+        raise _LinhaRejeitadaError(coluna, f"coluna {coluna}: número inválido (use 1.500.000,50)")
+    valor = float(t.replace(".", "").replace(" ", "").replace(",", "."))
     if not math.isfinite(valor):
         raise _LinhaRejeitadaError(coluna, f"coluna {coluna}: número inválido")
     return valor
@@ -188,6 +190,12 @@ def _chave_endereco(endereco: str) -> str:
 
 def _cabecalho(campos: list[str]) -> list[str]:
     nomes = [_normalizar_cabecalho(c) for c in campos]
+    while nomes and nomes[-1] == "":
+        nomes.pop()  # QA-034: o Excel exporta ';' no fim de cada linha
+    if len(nomes) == 1 and ("," in nomes[0] or "\t" in nomes[0]):
+        raise ColunaProibidaError(
+            "o separador de colunas do CSV é ';' (ponto e vírgula), não vírgula nem tabulação"
+        )
     contato = [n for n in nomes if n in CONTATO]
     if contato:
         raise ColunaProibidaError(
@@ -335,10 +343,18 @@ def _marcar_implausiveis(linhas: list[_Linha], rel: Relatorio) -> None:
 
 
 def _aplicar_confirmacao(linhas: list[_Linha], rel: Relatorio) -> None:
+    """Desliga a amostra com aviso de qualidade sem confirmação e grava o motivo nela (QA-035, REV-031)."""
     for ln in linhas:
-        if not ln.avisos_qualidade or not ln.dados["usar"]:
+        if not ln.avisos_qualidade:
+            continue
+        codigos = ", ".join(ln.avisos_qualidade)
+        if not ln.dados["usar"]:
+            ln.dados["aviso_coleta"] = f"{codigos}; marcada usar = N no CSV"
             continue
         if ln.confirmada:
+            ln.dados["aviso_coleta"] = (
+                f"{codigos}; conferida pelo avaliador (confirmada = S), entra no cálculo"
+            )
             rel.avisos.append(
                 Ocorrencia(
                     ln.numero,
@@ -350,6 +366,15 @@ def _aplicar_confirmacao(linhas: list[_Linha], rel: Relatorio) -> None:
             )
         else:
             ln.dados["usar"] = False
+            ln.dados["aviso_coleta"] = f"{codigos}; desligada pela importação até o avaliador confirmar"
+
+
+def _sobra(extra: object) -> list[str]:
+    """Células além do cabeçalho (o csv as guarda na chave None)."""
+    if not isinstance(extra, list):
+        return []
+    itens = cast("list[object]", extra)
+    return [str(x) for x in itens]
 
 
 def _ler_linhas(leitor: csv.DictReader[str], data_referencia: date, rel: Relatorio) -> list[_Linha]:
@@ -361,7 +386,8 @@ def _ler_linhas(leitor: csv.DictReader[str], data_referencia: date, rel: Relator
         if not any(v.strip() for v in celulas.values()):
             continue
         rel.lidas += 1
-        if None in bruta:
+        sobra = _sobra(next((v for k, v in bruta.items() if k is None), None))
+        if any(x.strip() for x in sobra):
             rel.rejeitadas += 1
             rel.rejeicoes.append(
                 Ocorrencia(numero, "LINHA_INVALIDA", "mais células que colunas no cabeçalho")
@@ -442,7 +468,7 @@ def importar(texto: str, base: Caso) -> tuple[Caso, Relatorio]:
     imoveis = [AmostraImovel.model_validate(ln.dados) for ln in linhas if ln.tipo == "casa"]
     rel.importadas = len(linhas)
     rel.desativadas = sum(1 for ln in linhas if not ln.dados["usar"])
-    dados = base.model_dump()
+    dados = base.model_dump(exclude_unset=True)  # QA-031: o que o caso omitia continua omitido (presumido)
     dados["amostras_terreno"] = terrenos
     dados["amostras_imovel"] = imoveis
     try:

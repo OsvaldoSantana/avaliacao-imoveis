@@ -252,6 +252,8 @@ class _Amostra(_Modelo):
     """Endereço ou face de quadra, para o laudo identificar a amostra. Sem nome de pessoa (LGPD)."""
     evidencia: Texto | None = None
     """Caminho do print ou documento que comprova a oferta ou a transação."""
+    aviso_coleta: Texto | None = None
+    """Aviso de qualidade da importação (duplicata, unitário fora da faixa) e o que o avaliador fez."""
     lat: Annotated[float, Field(ge=-90, le=90)] | None = None
     lon: Annotated[float, Field(ge=-180, le=180)] | None = None
 

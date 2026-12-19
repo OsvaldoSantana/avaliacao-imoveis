@@ -49,4 +49,10 @@ rejeitadas, e nunca repete o conteúdo das células: só linha, id e nome da col
 
 O importador nunca troca `usar = N` por `S`. A faixa de plausibilidade fica em
 `src/avaliacao/normas/premissas_padrao.yaml` (seção `importacao`); é triagem da coleta, não limite da norma.
-Números: vírgula decimal (`1500000,50`); ponto só como milhar (`1.500.000,50`).
+Números: vírgula decimal (`1500000,50`); ponto ou espaço só como milhar (`1.500.000,50`, `1 500 000`). Outras
+grafias (`450.5`, `1e3`, `1_000`) rejeitam a linha. O `;` que o Excel põe no fim de cada linha é aceito; CSV
+separado por vírgula é recusado com a explicação do separador.
+
+O motivo de cada aviso de qualidade (e a confirmação do avaliador) fica gravado na própria amostra, no campo
+`aviso_coleta`, e o cálculo o repete na trilha como `AVISO_DA_COLETA`. O que o caso base omitia (esquina,
+topografia, FC) continua omitido no caso gravado, para os avisos de valor presumido não sumirem.

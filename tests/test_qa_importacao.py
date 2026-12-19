@@ -151,7 +151,6 @@ def test_cli_com_todas_as_linhas_rejeitadas_grava_caso_sem_amostras(tmp_path: Pa
 # --- defeitos --------------------------------------------------------------------------------------------
 
 
-@pytest.mark.xfail(strict=True, reason="QA-031")
 def test_importar_nao_transforma_padrao_presumido_em_valor_declarado() -> None:
     """O caso base omite esquina, topografia e FC. Depois de importar, os três viram 'informados': somem os
     avisos PADRAO_DO_AVALIANDO e FC_ARBITRADO, e o aviso do evolutivo passa a dizer que o FC foi informado."""
@@ -175,7 +174,6 @@ def test_importar_nao_transforma_padrao_presumido_em_valor_declarado() -> None:
     assert {"PADRAO_DO_AVALIANDO"} <= depois
 
 
-@pytest.mark.xfail(strict=True, reason="QA-033")
 @pytest.mark.parametrize("texto", ["450.5", "1.5", "1e3", "1_000", "５００"])
 def test_numero_fora_do_formato_documentado_e_rejeitado(texto: str) -> None:
     """docs/coleta/formato-captura.md: vírgula decimal, ponto só como milhar. Hoje '450.5' vira 450,5 e
@@ -184,14 +182,12 @@ def test_numero_fora_do_formato_documentado_e_rejeitado(texto: str) -> None:
         _numero(texto, "area_terreno")
 
 
-@pytest.mark.xfail(strict=True, reason="QA-034")
 def test_ponto_e_virgula_no_fim_das_linhas_do_excel_e_aceito() -> None:
     texto = "\n".join([CAB + ";", *(f"{linha};" for linha in SEIS)])
     _, rel = _imp(texto)
     assert rel.importadas == 6
 
 
-@pytest.mark.xfail(strict=True, reason="QA-034")
 def test_separador_errado_e_explicado_como_separador() -> None:
     texto = "\n".join([CAB.replace(";", ","), *(linha.replace(";", ",") for linha in SEIS)])
     with pytest.raises(ColunaProibidaError) as erro:
@@ -199,7 +195,6 @@ def test_separador_errado_e_explicado_como_separador() -> None:
     assert "separador" in str(erro.value)
 
 
-@pytest.mark.xfail(strict=True, reason="QA-035")
 def test_motivo_do_usar_false_da_importacao_chega_na_trilha() -> None:
     """Duplicata entra com usar = false, mas o caso gravado não guarda o motivo: a trilha do cálculo só diz
     'marcadas para não usar', e a confirmação do avaliador (confirmada = S) também se perde."""

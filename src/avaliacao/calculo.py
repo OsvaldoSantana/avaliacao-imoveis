@@ -254,6 +254,15 @@ def avaliar(caso: Caso) -> ResultadoCaso:
     res = ResultadoCaso(hash_entradas(caso, _presumidos(caso)), trilha=trilha)
     _avisar_premissas(caso, trilha)
     _registrar_cub(caso, trilha)
+    for a in [*caso.amostras_terreno, *caso.amostras_imovel]:
+        if a.aviso_coleta:
+            trilha.aviso(
+                "AVISO_DA_COLETA",
+                f"Amostra {a.id}: {a.aviso_coleta}",
+                fonte=normas.fonte("qualidade_coleta"),
+                amostra=a.id,
+                usar=a.usar,
+            )
     if not caso.amostras_terreno and not caso.amostras_imovel:
         trilha.aviso("INSUFICIENTE", "Caso insuficiente: nenhuma amostra de mercado informada")
         return res
