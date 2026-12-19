@@ -327,8 +327,12 @@ def _presumidos(caso: Caso) -> tuple[str, ...]:
 
 
 def _candidatos(caso: Caso, res: ResultadoCaso, motivo_evolutivo: str | None) -> Candidatos:
-    """Valores que podem virar o valor adotado. Lote vago: o comparativo é o do terreno (QA-016)."""
-    lote_vago = caso.avaliando.area_construida is None
+    """Valores que podem virar o valor adotado. Lote vago: o comparativo é o do terreno (QA-016).
+
+    Lote vago é sem área construída e sem benfeitorias (REV-028), como no evolutivo: com benfeitorias, o valor
+    do terreno sozinho não representa o imóvel.
+    """
+    lote_vago = caso.avaliando.area_construida is None and caso.benfeitorias is None
     base = res.terreno if lote_vago else res.imovel
     comparativo = None if base is None or base.insuficiente else base.valor
     if comparativo is not None:

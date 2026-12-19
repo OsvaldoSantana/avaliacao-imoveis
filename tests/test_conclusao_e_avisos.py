@@ -161,3 +161,18 @@ def test_cli_nao_mostra_variaveis_locais_em_traceback() -> None:
 def test_limites_de_enquadramento_com_tolerancia_de_ponto_flutuante() -> None:
     assert precisao(0.30000000000000004) == "III"
     assert pontos_intervalo([0.7999999999999999, 1.2500000000000002]) == 3
+
+
+def test_benfeitorias_sem_area_construida_nao_e_lote_vago() -> None:
+    """REV-028: com benfeitorias, o valor do terreno sozinho não pode virar o valor do imóvel."""
+    d = json.loads((RAIZ / "casos/exemplos/sintetico-01.json").read_text(encoding="utf-8"))
+    del d["avaliando"]["area_construida"]
+    d["amostras_imovel"] = []
+    d["benfeitorias"] = [
+        {"descricao": "casa", "area": 300.0, "padrao": "N", "idade_aparente": 10, "estado": "c"},
+    ]
+    res = avaliar(Caso.model_validate(d))
+    assert res.conclusao is not None
+    assert res.evolutivo is not None
+    assert res.conclusao.metodo.value == "evolutivo"
+    assert "METODO_ESCOLHIDO_PELO_MOTOR" in res.trilha.codigos()
