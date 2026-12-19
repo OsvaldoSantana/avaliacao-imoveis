@@ -1,4 +1,4 @@
-"""Linha de comando: `avaliacao calcular`, `importar`, `conferir` e `esquema`."""
+"""Linha de comando: `avaliacao calcular`, `importar`, `memoria`, `conferir` e `esquema`."""
 
 from __future__ import annotations
 
@@ -13,6 +13,7 @@ from avaliacao.calculo import ResultadoCaso, ResultadoFatores, avaliar
 from avaliacao.formato import brl, numero, porcentagem
 from avaliacao.importacao import ColunaProibidaError
 from avaliacao.importacao import importar as importar_csv
+from avaliacao.memoria import gerar as gerar_memoria
 from avaliacao.modelos import Caso
 from avaliacao.saida import divergencias, hash_resultado, para_dict, trilha_dict
 from avaliacao.trilha import ambiente, sha256
@@ -129,6 +130,24 @@ def calcular(
     except OSError as erro:
         raise _erro(caso, f"não foi possível gravar em {saida}: {erro.strerror}") from erro
     typer.echo(f"Resultado e trilha gravados em {saida}")
+
+
+@app.command()
+def memoria(
+    caso: Annotated[Path, typer.Argument(exists=True, dir_okay=False, help="Arquivo JSON do caso")],
+    saida: Annotated[Path, typer.Option("--saida", "-o", help="Pasta onde gravar memoria.xlsx")],
+) -> None:
+    """Grava a memória de cálculo em Excel, com fórmulas vivas que refazem a conta do motor."""
+    res, _ = _calcular(caso)
+    modelo, _ = carregar(caso)
+    pasta, _mapa = gerar_memoria(modelo, res)
+    try:
+        saida.mkdir(parents=True, exist_ok=True)
+        pasta.save(saida / "memoria.xlsx")
+    except OSError as erro:
+        raise _erro(caso, f"não foi possível gravar em {saida}: {erro.strerror}") from erro
+    destino = saida / "memoria.xlsx"
+    typer.echo(f"Memória de cálculo gravada em {destino} (hash do resultado {hash_resultado(res)[:12]})")
 
 
 @app.command()

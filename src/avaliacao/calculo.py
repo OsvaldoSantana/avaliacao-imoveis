@@ -369,7 +369,7 @@ def _evolutivo(caso: Caso, res: ResultadoCaso) -> str | None:
             fonte=normas.fonte("evolutivo"),
         )
         return "lote vago, sem benfeitorias"
-    benf = _benfeitorias(caso)
+    benf = benfeitorias_do_caso(caso)
     faltam = [
         nome
         for nome, ok in (
@@ -418,7 +418,7 @@ def _evolutivo(caso: Caso, res: ResultadoCaso) -> str | None:
     return None
 
 
-def _benfeitorias(caso: Caso) -> list[Benfeitoria]:
+def benfeitorias_do_caso(caso: Caso) -> list[Benfeitoria]:
     """Benfeitorias informadas ou, na falta delas, a edificação principal descrita no avaliando."""
     if caso.benfeitorias is not None:
         return list(caso.benfeitorias)

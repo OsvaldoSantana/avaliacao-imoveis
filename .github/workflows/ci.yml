@@ -13,5 +13,7 @@ jobs:
       - uses: astral-sh/setup-uv@v5
         with:
           python-version: "3.12"
+      - name: LibreOffice para recalcular a memória de cálculo (S2-04)
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libreoffice-calc-nogui
       - run: uv sync --frozen
       - run: scripts/verificar.sh
