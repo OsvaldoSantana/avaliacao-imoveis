@@ -138,15 +138,22 @@ def test_cub_escrito_no_caso_continua_valido_e_avisa() -> None:
     assert "difere da série" in aviso.descricao
 
 
-def test_competencia_em_texto_livre_vale_com_valores_escritos() -> None:
-    cub = CUB.model_validate({"competencia": "novembro", "fonte": "x", "valores": {"N": 1.0}})
-    assert cub.competencia == "novembro"
-    with pytest.raises(ValidationError, match="formato"):
-        CUB.model_validate({"competencia": "novembro"})
+def test_competencia_em_texto_livre_e_recusada_mesmo_com_valores() -> None:
+    """QA-030: texto livre escapava da verificação de data posterior e de defasagem."""
+    for v in ({"competencia": "novembro", "fonte": "x", "valores": {"N": 1.0}}, {"competencia": "novembro"}):
+        with pytest.raises(ValidationError, match="formato"):
+            CUB.model_validate(v)
 
 
 @pytest.mark.parametrize(
-    ("texto", "esperado"), [("2026-11", "2026-11"), ("nov/2026", "2026-11"), (" JAN/2027 ", "2027-01")]
+    ("texto", "esperado"),
+    [
+        ("2026-11", "2026-11"),
+        ("nov/2026", "2026-11"),
+        (" JAN/2027 ", "2027-01"),
+        ("11/2026", "2026-11"),
+        ("1/2027", "2027-01"),
+    ],
 )
 def test_normaliza_competencia(texto: str, esperado: str) -> None:
     assert normalizar_competencia(texto) == esperado

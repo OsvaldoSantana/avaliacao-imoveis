@@ -167,7 +167,9 @@ def test_casa_identica_ao_avaliando_tem_todos_os_fatores_iguais_a_1(  # noqa: PL
 ) -> None:
     p = Premissas()
     cub = CUB(
-        competencia="x", fonte="x", valores={Padrao.BAIXO: 2300, Padrao.NORMAL: 2807.15, Padrao.ALTO: 3500}
+        competencia="2026-11",
+        fonte="x",
+        valores={Padrao.BAIXO: 2300, Padrao.NORMAL: 2807.15, Padrao.ALTO: 3500},
     )
     av = Avaliando(
         area_terreno=500,

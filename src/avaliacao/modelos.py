@@ -106,18 +106,21 @@ _MESES = ("jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", 
 
 
 def normalizar_competencia(texto: str) -> str:
-    """Competência em AAAA-MM. Aceita também mmm/AAAA (nov/2026), o formato do S1."""
+    """Competência em AAAA-MM. Aceita também mmm/AAAA (nov/2026, formato do S1) e MM/AAAA (11/2026)."""
     t = texto.strip().lower()
     if dados.COMPETENCIA.fullmatch(t):
         return t
     m = re.fullmatch(r"([a-zç]{3})/(\d{4})", t)
     if m and m.group(1) in _MESES:
         return f"{m.group(2)}-{_MESES.index(m.group(1)) + 1:02d}"
-    raise ValueError("competência fora do formato: use AAAA-MM (ou mmm/AAAA)")
+    m = re.fullmatch(r"(0?[1-9]|1[0-2])/(\d{4})", t)
+    if m:
+        return f"{m.group(2)}-{int(m.group(1)):02d}"
+    raise ValueError("competência fora do formato: use AAAA-MM (ou mmm/AAAA, MM/AAAA)")
 
 
 def meses(competencia: str) -> int | None:
-    """Mês absoluto (ano × 12 + mês) de uma competência AAAA-MM; None fora do formato (caso do S1)."""
+    """Mês absoluto (ano × 12 + mês) de uma competência AAAA-MM; None fora do formato."""
     if not dados.COMPETENCIA.fullmatch(competencia):
         return None
     ano, mes = competencia.split("-")
@@ -157,13 +160,10 @@ class CUB(_Modelo):
     @field_validator("competencia")
     @classmethod
     def _competencia(cls, v: str, info: ValidationInfo) -> str:
+        comp = normalizar_competencia(v)  # QA-030: sem texto livre, para a data sempre ser conferida
         com_valores = bool(info.data.get("valores"))
-        try:
-            comp = normalizar_competencia(v)
-        except ValueError:
-            if com_valores:
-                return v  # formato livre do S1: vale com os valores escritos no caso, e o motor avisa
-            raise
+        if "valores" in info.data and not com_valores and comp in dados.serie_cub().competencias:
+            raise ValueError(f"competência {comp}: 'valores' veio vazio; omita o campo para usar a série")
         if "valores" in info.data and not com_valores:
             disponiveis = ", ".join(sorted(dados.serie_cub().competencias)) or "nenhuma (série ainda vazia)"
             raise ValueError(

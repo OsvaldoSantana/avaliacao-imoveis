@@ -157,7 +157,6 @@ def test_competencia_da_serie_entra_no_hash_das_entradas() -> None:
     assert h1 != h2
 
 
-@pytest.mark.xfail(strict=True, reason="QA-030")
 @pytest.mark.parametrize("competencia", ["12/2027", "2026-13", "2027-1"])
 def test_competencia_em_texto_livre_nao_escapa_da_verificacao_de_data(competencia: str) -> None:
     """S2-02.4: competência posterior à data de referência dá erro. Em texto livre com valores (formato do
@@ -169,7 +168,6 @@ def test_competencia_em_texto_livre_nao_escapa_da_verificacao_de_data(competenci
 
 
 @pytest.mark.usefixtures("serie_sintetica")
-@pytest.mark.xfail(strict=True, reason="QA-036")
 def test_valores_vazios_com_competencia_da_serie_nao_dizem_fora_da_serie() -> None:
     d = _d(S1)
     d["cub"] = {"competencia": "2026-11", "valores": {}, "fonte": "x"}
